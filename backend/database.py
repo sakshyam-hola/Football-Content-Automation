@@ -68,7 +68,7 @@ def _migrate_columns():
 def init_db():
     """Initializes database schema and ensures all tables and columns exist."""
     try:
-        from backend.models import base, content, system, policy, research
+        from backend.models import base, content, system, policy, research, script
         Base.metadata.create_all(bind=engine)
         _migrate_columns()
         logger.info("Database tables initialized successfully on %s", settings.resolved_database_url)

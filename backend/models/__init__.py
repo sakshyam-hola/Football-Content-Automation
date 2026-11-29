@@ -20,6 +20,10 @@ from backend.models.research import (
     ResearchSource,
     ResearchCategoryConfig,
 )
+from backend.models.script import (
+    Script,
+    ScriptVersion,
+)
 
 __all__ = [
     "Base",
@@ -27,6 +31,8 @@ __all__ = [
     "ResearchTopic",
     "ResearchSource",
     "ResearchCategoryConfig",
+    "Script",
+    "ScriptVersion",
     "ContentItem",
     "VideoJob",
     "PlatformType",

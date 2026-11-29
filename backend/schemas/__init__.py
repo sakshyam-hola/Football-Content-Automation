@@ -27,6 +27,17 @@ from backend.schemas.research import (
     TopicDiscoverResponse,
     RegenerateAnglesResponse,
 )
+from backend.schemas.script import (
+    ScriptSegmentSchema,
+    VisualDirectionSchema,
+    ScriptSourceSchema,
+    ScriptPolicyWarningSchema,
+    ScriptGenerateRequest,
+    ScriptStatusUpdateRequest,
+    ScriptRegenerateRequest,
+    ScriptResponse,
+    ScriptSourcesResponse,
+)
 
 __all__ = [
     "HealthResponse",
@@ -59,4 +70,13 @@ __all__ = [
     "TopicDiscoverRequest",
     "TopicDiscoverResponse",
     "RegenerateAnglesResponse",
+    "ScriptSegmentSchema",
+    "VisualDirectionSchema",
+    "ScriptSourceSchema",
+    "ScriptPolicyWarningSchema",
+    "ScriptGenerateRequest",
+    "ScriptStatusUpdateRequest",
+    "ScriptRegenerateRequest",
+    "ScriptResponse",
+    "ScriptSourcesResponse",
 ]

@@ -19,6 +19,7 @@ from backend.routers import (
     settings_router,
     policy_router,
     research_router,
+    scripts_router,
 )
 
 
@@ -48,7 +49,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(
     title=settings.APP_NAME,
     description="AI-powered automation platform for football short-form video creation (Shorts, Reels, TikTok).",
-    version="0.3.0",
+    version="0.4.0",
     docs_url="/docs",
     redoc_url="/redoc",
     lifespan=lifespan
@@ -84,6 +85,7 @@ app.include_router(content_router)
 app.include_router(settings_router)
 app.include_router(policy_router)
 app.include_router(research_router)
+app.include_router(scripts_router)
 
 
 @app.get("/", tags=["Root"])
@@ -95,5 +97,6 @@ async def root():
         "documentation": "/docs",
         "health_check": "/api/v1/health",
         "policy_status": "/api/v1/policy/status",
-        "research_topics": "/api/v1/research/topics"
+        "research_topics": "/api/v1/research/topics",
+        "scripts": "/api/v1/scripts"
     })

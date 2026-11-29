@@ -16,10 +16,11 @@ def fetch_api(endpoint: str, method: str = "GET", payload: Optional[Dict[str, An
     """
     url = f"{BACKEND_API_BASE}/{endpoint.lstrip('/')}"
     try:
-        if method == "POST":
-            response = requests.post(url, json=payload or {}, timeout=4.0)
+        m = method.upper()
+        if m in ["POST", "PATCH", "PUT"]:
+            response = requests.request(m, url, json=payload or {}, timeout=6.0)
         else:
-            response = requests.get(url, timeout=4.0)
+            response = requests.get(url, timeout=6.0)
         
         if response.status_code in [200, 201]:
             return {"success": True, "data": response.json()}
