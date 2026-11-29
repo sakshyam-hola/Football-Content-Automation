@@ -1,0 +1,78 @@
+"""
+FootyFlow AI - FastAPI Main Application
+"""
+import traceback
+from contextlib import asynccontextmanager
+from fastapi import FastAPI, Request
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+
+from backend.config import settings
+from backend.logging_config import logger
+from backend.database import init_db
+from backend.routers import health_router, agents_router, content_router, settings_router
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """Application startup and shutdown lifecycle management."""
+    logger.info("Starting up %s (env: %s)...", settings.APP_NAME, settings.APP_ENV)
+    try:
+        init_db()
+        logger.info("Database initialized successfully.")
+    except Exception as exc:
+        logger.error("Database initialization error on startup: %s", exc)
+    
+    yield
+    
+    logger.info("Shutting down %s...", settings.APP_NAME)
+
+
+app = FastAPI(
+    title=settings.APP_NAME,
+    description="AI-powered automation platform for football short-form video creation (Shorts, Reels, TikTok).",
+    version="0.1.0",
+    docs_url="/docs",
+    redoc_url="/redoc",
+    lifespan=lifespan
+)
+
+# CORS Middleware configuration
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+# Global unhandled exception handler
+@app.exception_handler(Exception)
+async def global_exception_handler(request: Request, exc: Exception):
+    logger.error("Unhandled error processing %s: %s", request.url.path, exc, exc_info=True)
+    return JSONResponse(
+        status_code=500,
+        content={
+            "error": "Internal Server Error",
+            "message": str(exc),
+            "path": request.url.path,
+            "details": traceback.format_exc() if settings.DEBUG else None
+        }
+    )
+
+# Include Routers
+app.include_router(health_router)
+app.include_router(agents_router)
+app.include_router(content_router)
+app.include_router(settings_router)
+
+
+@app.get("/", tags=["Root"])
+async def root():
+    """Root entrypoint displaying service status and docs URL."""
+    return JSONResponse({
+        "message": f"Welcome to {settings.APP_NAME} API",
+        "status": "online",
+        "documentation": "/docs",
+        "health_check": "/api/v1/health"
+    })

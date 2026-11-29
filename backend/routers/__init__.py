@@ -1,0 +1,9 @@
+"""
+Routers module exports.
+"""
+from backend.routers.health import router as health_router
+from backend.routers.agents import router as agents_router
+from backend.routers.content import router as content_router
+from backend.routers.settings import router as settings_router
+
+__all__ = ["health_router", "agents_router", "content_router", "settings_router"]
