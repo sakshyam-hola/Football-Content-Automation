@@ -104,7 +104,7 @@ def _migrate_publishing_columns(target_engine=engine):
             ("safe_error_summary", "TEXT"),
         ]
         platform_publication_columns = [
-            ("attempt_count", "INTEGER NOT NOT DEFAULT 0"),
+            ("attempt_count", "INTEGER NOT NULL DEFAULT 0"),
             ("max_attempts", "INTEGER NOT NULL DEFAULT 3"),
             ("next_attempt_at", "DATETIME"),
             ("last_attempt_at", "DATETIME"),
