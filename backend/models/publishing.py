@@ -108,18 +108,8 @@ class PublishingJob(Base, TimestampMixin):
     error_message = Column(Text, nullable=True)
     safe_error_summary = Column(Text, nullable=True)
 
-    attempt_count = Column(
-        Integer,
-        default=0,
-        server_default=text("0"),
-        nullable=False,
-    )
-    max_attempts = Column(
-        Integer,
-        default=3,
-        server_default=text("3"),
-        nullable=False,
-    )
+    attempt_count = Column(Integer, default=0, server_default=text("0"), nullable=False)
+    max_attempts = Column(Integer, default=3, server_default=text("3"), nullable=False)
     next_attempt_at = Column(UTCDateTime, nullable=True)
     last_attempt_at = Column(UTCDateTime, nullable=True)
     worker_id = Column(String(255), nullable=True, index=True)
@@ -147,7 +137,6 @@ class PublishingJob(Base, TimestampMixin):
     )
 
     __table_args__ = (
-        UniqueConstraint("idempotency_key", name="uq_publishing_jobs_idempotency_key"),
         CheckConstraint("attempt_count >= 0", name="ck_publishing_jobs_attempt_count_nonnegative"),
         CheckConstraint("max_attempts >= 1", name="ck_publishing_jobs_max_attempts_positive"),
         CheckConstraint("attempt_count <= max_attempts", name="ck_publishing_jobs_attempt_within_limit"),
@@ -198,18 +187,8 @@ class PlatformPublication(Base, TimestampMixin):
     platform_error_code = Column(String(100), nullable=True)
     platform_error_message = Column(Text, nullable=True)
 
-    attempt_count = Column(
-        Integer,
-        default=0,
-        server_default=text("0"),
-        nullable=False,
-    )
-    max_attempts = Column(
-        Integer,
-        default=3,
-        server_default=text("3"),
-        nullable=False,
-    )
+    attempt_count = Column(Integer, default=0, server_default=text("0"), nullable=False)
+    max_attempts = Column(Integer, default=3, server_default=text("3"), nullable=False)
     next_attempt_at = Column(UTCDateTime, nullable=True)
     last_attempt_at = Column(UTCDateTime, nullable=True)
     safe_error_summary = Column(Text, nullable=True)
@@ -250,36 +229,15 @@ class PublishingGatekeeperSnapshot(Base):
     __tablename__ = "publishing_gatekeeper_snapshots"
 
     id = Column(Integer, primary_key=True, index=True)
-    publishing_job_id = Column(
-        Integer,
-        ForeignKey(PublishingJob.id, ondelete="SET NULL"),
-        nullable=True,
-        index=True,
-    )
-    video_project_id = Column(
-        Integer,
-        ForeignKey(VideoProject.id, ondelete="SET NULL"),
-        nullable=True,
-        index=True,
-    )
-    social_account_id = Column(
-        Integer,
-        ForeignKey("social_accounts.id", ondelete="SET NULL"),
-        nullable=True,
-        index=True,
-    )
+    publishing_job_id = Column(Integer, ForeignKey(PublishingJob.id, ondelete="SET NULL"), nullable=True, index=True)
+    video_project_id = Column(Integer, ForeignKey(VideoProject.id, ondelete="SET NULL"), nullable=True, index=True)
+    social_account_id = Column(Integer, ForeignKey("social_accounts.id", ondelete="SET NULL"), nullable=True, index=True)
     platform = Column(String(50), nullable=False, index=True)
     allowed = Column(Boolean, nullable=False)
     overall_status = Column(String(20), nullable=False)
     result = Column(JSON, nullable=False, default=dict)
     metadata_hash = Column(String(64), nullable=True, index=True)
-    evaluated_at = Column(
-        UTCDateTime,
-        default=utc_now,
-        server_default=text("CURRENT_TIMESTAMP"),
-        nullable=False,
-        index=True,
-    )
+    evaluated_at = Column(UTCDateTime, default=utc_now, server_default=text("CURRENT_TIMESTAMP"), nullable=False, index=True)
     expires_at = Column(UTCDateTime, nullable=True, index=True)
 
     publishing_job = relationship("PublishingJob", back_populates="gatekeeper_snapshots")
@@ -291,45 +249,15 @@ class PublishingGatekeeperSnapshot(Base):
 
 
 class PublishingAuditEvent(Base):
-    """
-    Credential-safe publication audit event.
-
-    This table has no token, ciphertext, API credential, or raw request payload fields.
-    """
+    """Credential-safe publication audit event with no token or ciphertext fields."""
     __tablename__ = "publishing_audit_events"
 
     id = Column(Integer, primary_key=True, index=True)
-    created_at = Column(
-        UTCDateTime,
-        default=utc_now,
-        server_default=text("CURRENT_TIMESTAMP"),
-        nullable=False,
-        index=True,
-    )
-    publishing_job_id = Column(
-        Integer,
-        ForeignKey(PublishingJob.id, ondelete="SET NULL"),
-        nullable=True,
-        index=True,
-    )
-    platform_publication_id = Column(
-        Integer,
-        ForeignKey(PlatformPublication.id, ondelete="SET NULL"),
-        nullable=True,
-        index=True,
-    )
-    video_project_id = Column(
-        Integer,
-        ForeignKey(VideoProject.id, ondelete="SET NULL"),
-        nullable=True,
-        index=True,
-    )
-    social_account_id = Column(
-        Integer,
-        ForeignKey("social_accounts.id", ondelete="SET NULL"),
-        nullable=True,
-        index=True,
-    )
+    created_at = Column(UTCDateTime, default=utc_now, server_default=text("CURRENT_TIMESTAMP"), nullable=False, index=True)
+    publishing_job_id = Column(Integer, ForeignKey(PublishingJob.id, ondelete="SET NULL"), nullable=True, index=True)
+    platform_publication_id = Column(Integer, ForeignKey(PlatformPublication.id, ondelete="SET NULL"), nullable=True, index=True)
+    video_project_id = Column(Integer, ForeignKey(VideoProject.id, ondelete="SET NULL"), nullable=True, index=True)
+    social_account_id = Column(Integer, ForeignKey("social_accounts.id", ondelete="SET NULL"), nullable=True, index=True)
     event_type = Column(String(100), nullable=False, index=True)
     actor = Column(String(255), nullable=True)
     details = Column(JSON, nullable=False, default=dict)
