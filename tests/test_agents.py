@@ -30,18 +30,18 @@ def test_list_agents_api():
     assert response.status_code == 200
     data = response.json()
     assert data["total_agents"] == 9
-    # In Phase 4: Policy, Research, and Script agents are operational (3 active, 6 placeholders)
-    assert data["active_count"] == 3
-    assert data["placeholder_count"] == 6
+    # In Phase 5: Policy, Research, Script, and Voice agents are operational (4 active, 5 placeholders)
+    assert data["active_count"] == 4
+    assert data["placeholder_count"] == 5
     assert len(data["agents"]) == 9
 
 
 def test_placeholder_agent_execution():
     payload = {"parameters": {"topic": "Champions League Tactics"}}
-    response = client.post("/api/v1/agents/voice_generation/run", json=payload)
+    response = client.post("/api/v1/agents/visual_generation/run", json=payload)
     assert response.status_code == 200
     data = response.json()
-    assert data["agent_id"] == "voice_generation"
+    assert data["agent_id"] == "visual_generation"
     assert data["status"] == "placeholder"
     assert "placeholder" in data["message"].lower()
 

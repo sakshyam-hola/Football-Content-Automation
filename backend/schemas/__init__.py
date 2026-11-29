@@ -38,6 +38,16 @@ from backend.schemas.script import (
     ScriptResponse,
     ScriptSourcesResponse,
 )
+from backend.schemas.voice import (
+    AudioSegmentResponse,
+    AudioAssetResponse,
+    AIVoiceGenerateRequest,
+    VoiceRecordRequest,
+    AudioStatusUpdateRequest,
+    AudioRegenerateRequest,
+    VoiceProfileResponse,
+    PronunciationDictionaryUpdate,
+)
 
 __all__ = [
     "HealthResponse",
@@ -79,4 +89,12 @@ __all__ = [
     "ScriptRegenerateRequest",
     "ScriptResponse",
     "ScriptSourcesResponse",
+    "AudioSegmentResponse",
+    "AudioAssetResponse",
+    "AIVoiceGenerateRequest",
+    "VoiceRecordRequest",
+    "AudioStatusUpdateRequest",
+    "AudioRegenerateRequest",
+    "VoiceProfileResponse",
+    "PronunciationDictionaryUpdate",
 ]

@@ -21,13 +21,13 @@ flowchart TD
     subgraph Backend["FastAPI Backend (Port 8000)"]
         API["FastAPI REST Endpoints (/api/v1)"]
         DB[(SQLite DB: footyflow.db)]
-        Services["Services: Collector, NER, Fact Checker, Scriptwriter, Policy Filter, Ollama"]
+        Services["Services: Collector, NER, Fact Checker, Scriptwriter, TTS & Audio Processor, Policy Filter, Ollama"]
     end
 
     subgraph Agents["Modular Agent Roster"]
         A1["1. Football Research Agent (OPERATIONAL - Phase 3)"]
         A2["2. Script Generation Agent (OPERATIONAL - Phase 4)"]
-        A3["3. Voice Generation Agent (Placeholder - Phase 5)"]
+        A3["3. Voice Generation Agent (OPERATIONAL - Phase 5)"]
         A4["4. Visual Generation Agent (Placeholder)"]
         A5["5. Video Production Agent (Placeholder)"]
         A6["6. Monetization Guardian (Placeholder)"]
@@ -66,6 +66,7 @@ Football content automation/
 │   ├── models/                       # SQLAlchemy 2.0 Database Models
 │   │   ├── __init__.py
 │   │   ├── base.py                   # Declarative Base & TimestampMixin
+│   │   ├── audio.py                  # AudioAsset, AudioSegment, VoiceProfile (PHASE 5 OPERATIONAL)
 │   │   ├── content.py                # Legacy content items & VideoJob
 │   │   ├── policy.py                 # PolicySource, PolicySnapshot, PolicyChange, PolicyRule
 │   │   ├── research.py               # ResearchCategoryConfig, ResearchSource, ResearchTopic
@@ -79,7 +80,8 @@ Football content automation/
 │   │   ├── health.py                 # HealthResponse, SystemInfoResponse schemas
 │   │   ├── policy.py                 # PolicySourceResponse, PolicyRuleResponse, PolicyChangeResponse
 │   │   ├── research.py               # ResearchTopicResponse, TopicDiscoverRequest, CategoryToggleRequest
-│   │   └── script.py                 # ScriptResponse, ScriptGenerateRequest, ScriptStatusUpdateRequest
+│   │   ├── script.py                 # ScriptResponse, ScriptGenerateRequest, ScriptStatusUpdateRequest
+│   │   └── voice.py                  # AudioAssetResponse, AIVoiceGenerateRequest, VoiceRecordRequest
 │   │
 │   ├── agents/                       # Specialized Agent Implementations
 │   │   ├── __init__.py               # Central AGENT_REGISTRY & lookup helpers
@@ -87,7 +89,7 @@ Football content automation/
 │   │   ├── policy_agent.py           # Policy Intelligence Agent (ACTIVE - Phase 2)
 │   │   ├── research_agent.py         # Football Research Agent (ACTIVE - Phase 3)
 │   │   ├── script_agent.py           # AI Scriptwriter Agent (ACTIVE - Phase 4)
-│   │   ├── voice_agent.py            # Voice Generation Agent (Placeholder - Phase 5)
+│   │   ├── voice_agent.py            # Voice Generation Agent (ACTIVE - Phase 5)
 │   │   ├── visual_agent.py           # Visual Generation Agent (Placeholder)
 │   │   ├── video_agent.py            # Video Production Agent (Placeholder)
 │   │   ├── monetization_agent.py     # Monetization Guardian (Placeholder)
@@ -102,6 +104,7 @@ Football content automation/
 │   │   ├── policy.py                 # /api/v1/policy/* endpoints (Phase 2)
 │   │   ├── research.py               # /api/v1/research/* endpoints (Phase 3)
 │   │   ├── scripts.py                # /api/v1/scripts/* endpoints (Phase 4)
+│   │   ├── voice.py                  # /api/v1/voice/* endpoints (Phase 5)
 │   │   └── settings.py               # /api/v1/settings
 │   │
 │   └── services/                     # External Integration & Domain Services
@@ -124,19 +127,23 @@ Football content automation/
 │       ├── research_service.py       # Master 10-step research workflow orchestrator
 │       ├── script_validator.py       # Pacing, word counts, cliché filter & rumour validator
 │       ├── script_templates.py       # High-retention vertical script templates & visual director
-│       └── script_generator.py       # Master AI Scriptwriter generator & lifecycle orchestrator
+│       ├── script_generator.py       # Master AI Scriptwriter generator & lifecycle orchestrator
+│       ├── audio_validator.py        # Audio stream probe, silence & clipping validator
+│       ├── audio_processor.py        # FFmpeg audio normalizer, loudness (-16 LUFS) & concat engine
+│       ├── recording_service.py      # Creator microphone recording & upload orchestrator
+│       └── tts_service.py            # Neural TTS synthesis, offline SAPI5 fallback, pronunciations
 │
 ├── dashboard/                        # Modern Streamlit Football-Themed UI
 │   ├── __init__.py
 │   ├── app.py                        # Streamlit main entrypoint & navigation router
 │   ├── styles.py                     # Pitch-dark CSS (#0A0E14) with neon green (#00FF87)
-│   ├── components.py                 # Reusable UI widgets & API client
+│   ├── components.py                 # Reusable UI widgets & API client (with file uploads)
 │   └── pages/                        # 9 Navigation Sections
 │       ├── __init__.py
 │       ├── overview.py               # Command Center & agent pipeline overview
 │       ├── policy.py                 # Policy Intelligence (PHASE 2 OPERATIONAL UI)
 │       ├── research.py               # Football Research Agent (PHASE 3 OPERATIONAL UI)
-│       ├── content_studio.py         # AI Scriptwriter Studio (PHASE 4 OPERATIONAL UI)
+│       ├── content_studio.py         # Script & Voice Studios (PHASE 4 & 5 OPERATIONAL UI)
 │       ├── video_production.py       # 9:16 vertical render preview & queue
 │       ├── monetization.py           # Fair use checklist & copyright rules
 │       ├── publishing.py             # Scheduling queue & n8n webhook setup
@@ -145,9 +152,13 @@ Football content automation/
 │
 ├── data/                             # SQLite persistence directory
 │   ├── .gitkeep
-│   └── footyflow.db                  # Local SQLite database
+│   ├── footyflow.db                  # Local SQLite database
+│   └── audio/                        # Physical audio file storage (outside DB)
+│       ├── originals/                # Pristine preserved user uploads & microphone takes
+│       ├── processed/                # Normalized master narration audio tracks (-16 LUFS)
+│       └── segments/                 # Individual scene audio clips for video alignment
 │
-└── tests/                            # Automated Pytest Suite (54 Unit & Integration Tests)
+└── tests/                            # Automated Pytest Suite (66 Unit & Integration Tests)
     ├── __init__.py
     ├── conftest.py                   # Automatic test database fixture
     ├── test_agents.py                # Agent registry & placeholder execution tests
@@ -156,59 +167,78 @@ Football content automation/
     ├── test_policy.py                # Phase 2 Policy Intelligence unit tests
     ├── test_audit_production.py      # Phase 2 audit & edge-case tests
     ├── test_research.py              # Phase 3 Football Research Agent tests
-    └── test_scriptwriter.py          # Phase 4 AI Scriptwriter Agent tests
+    ├── test_scriptwriter.py          # Phase 4 AI Scriptwriter Agent tests
+    └── test_voice.py                 # Phase 5 Voice Generation Agent tests
 ```
+
+---
+
+## 🎙️ Phase 5: Voice Generation Agent
+
+The **Voice Generation Agent** converts approved Phase 4 scripts into professional, broadcast-ready vertical narration audio. The agent unifies two distinct narration methods into a single audio management workflow:
+
+### 1. Dual-Mode Narration Architecture
+- **Mode A: AI Voice Narration**:
+  - High-clarity **Edge-TTS Neural voices** (`en-US-ChristopherNeural`, `en-US-GuyNeural`, `en-GB-RyanNeural`, `en-GB-SoniaNeural`, `en-US-JennyNeural`).
+  - **100% Offline SAPI5 Fallback** via `pyttsx3` (Microsoft David, Zira) ensures continuous operation even when completely disconnected from the network.
+  - Zero large model downloads required; fully compatible with Windows 11 and NVIDIA RTX GPUs.
+- **Mode B: Creator Personal Voice (Recording & Upload)**:
+  - **Live In-Browser Microphone Recording**: Native HTML5 microphone capture directly in Streamlit via `st.audio_input` with instant playback, retake, and save actions.
+  - **Audio File Upload**: Supports `.wav`, `.mp3`, `.m4a`, `.aac`, `.ogg` files up to 25MB.
+  - **Pristine Preservation**: User recordings are saved untouched in `data/audio/originals/`. Processed copies are created in `data/audio/processed/` without destructive overwriting.
+  - Strict privacy: No voice cloning or identity transformation without explicit permission.
+
+### 2. Audio Processing & Normalization Engine (FFmpeg)
+- **Loudness Normalization**: Normalizes speech to **-16 LUFS** (true peak -1.5 dBTP), the official broadcast standard for YouTube Shorts, Instagram Reels, and TikTok.
+- **Format Standardization**: Normalizes sample rates (44.1kHz / 48kHz mono 16-bit PCM or 192kbps MP3).
+- **Silence Trimming**: Gently eliminates dead air at start/end without cutting into speech.
+- **Master Concatenation**: Assembles segment-by-segment audio clips into a seamless master narration track.
+
+### 3. Scene-by-Scene Script Synchronization
+- **Exact Timed Markers**: Records start and end timestamps (`AudioSegment`) for each script scene (Hook, Intro, Main Story, Interesting Detail, Conclusion, Call to Action).
+- **Proportional Time Alignment**: For full personal recordings, calculates proportional segment durations based on relative word counts.
+- **Video Production Ready**: Provides exact scene boundaries for the Phase 6 Video Production Agent.
+
+### 4. Football Pronunciation Dictionary
+- Corrects non-English football names and acronyms that TTS engines commonly mispronounce:
+  - `Mbappé` ➔ `M-bah-pay`
+  - `Kevin De Bruyne` ➔ `Kevin De Broy-nuh`
+  - `Szczęsny` ➔ `Shes-nee`
+  - `Arda Güler` ➔ `Arda Goo-ler`
+  - `Lamine Yamal` ➔ `Lah-meen Yah-mahl`
+  - `xG` ➔ `expected goals`
+  - `UCL` ➔ `U C L`
+  - `Santiago Bernabéu` ➔ `Santiago Bair-nah-bay-oo`
+- Fully customizable via API and dashboard preview.
+
+### 5. Automated Audio Quality Validation
+Every generated or recorded audio track is analyzed for quality:
+- File existence and non-zero size checks.
+- Container and codec verification via `ffprobe`.
+- Excessive silence detection (> 2.2s gaps flagged).
+- Peak volume and digital clipping detection (0.0 dBFS).
+- Duration tolerances compared against target script duration.
+
+### 6. Voice REST API Endpoints
+- `POST /api/v1/voice/generate-ai`: Synthesizes AI narration from an approved script.
+- `POST /api/v1/voice/upload`: Uploads a personal voice recording file (multipart form data).
+- `POST /api/v1/voice/record`: Decodes and saves an in-browser microphone recording.
+- `GET /api/v1/voice/assets`: Lists audio assets with script, method, and status filters.
+- `GET /api/v1/voice/assets/{id}`: Detailed audio metadata with synchronized scene segments.
+- `PATCH /api/v1/voice/assets/{id}/status`: Approves or rejects an audio asset.
+- `DELETE /api/v1/voice/assets/{id}`: Deletes an unapproved audio asset and cleans up disk files.
+- `POST /api/v1/voice/assets/{id}/regenerate`: Regenerates AI speech with updated speed/persona.
+- `GET /api/v1/voice/assets/{id}/segments`: Returns scene-level start/end timing markers.
+- `GET /api/v1/voice/voices`: Lists curated AI voices.
+- `GET /api/v1/voice/pronunciations`: Retrieves the football pronunciation dictionary.
+- `PUT /api/v1/voice/pronunciations`: Updates pronunciation entries.
+- `GET /api/v1/voice/stream/{asset_id}`: Safe, non-traversal audio streaming endpoint.
 
 ---
 
 ## 📝 Phase 4: AI Scriptwriter Agent
 
 The **AI Scriptwriter Agent** transforms approved football research topics from Phase 3 into engaging, factually accurate, original vertical video scripts for YouTube Shorts, Instagram Reels, and TikTok.
-
-### 1. Three Vertical Duration Options
-Scripts are generated with strict word-count pacing calculated for natural speech (~145 words per minute / 2.4 words per second):
-- **Short (30 seconds)**: ~65–75 words (ideal for rapid curiosities, statistical milestones, and breaking transfer buzz).
-- **Medium (45 seconds)**: ~105–115 words (balanced narrative for tactical breakdowns and rivalry moments).
-- **Long (60 seconds)**: ~140–155 words (in-depth player journeys and tactical masterclasses).
-
-### 2. 6-Segment Narrative Structure
-Every script strictly adheres to vertical retention architecture:
-1. **Hook (0-3s, max 15 words)**: Arresting opening visual and spoken line that halts swiping without cheesy clickbait.
-2. **Introduction (3-8s)**: Immediate context setting without generic filler ("In this video we will look at...").
-3. **Main Story (8-30s)**: Fact-based conversational storytelling explaining the core football narrative.
-4. **Interesting Detail (30-40s)**: A surprising, verified statistical metric or tactical anomaly.
-5. **Conclusion (40-50s)**: A punchy, definitive closing perspective.
-6. **Call to Action (Last 3-5s)**: Natural conversational question driving organic debate in the comments.
-
-### 3. Factual Integrity & Strict Rumour Qualification
-- **Gatekeeper**: Unapproved or pending research topics are strictly prohibited from script generation (returns HTTP 400).
-- **Confirmed Facts**: Derived directly from Phase 3 research claims and preserved verbatim with original source links.
-- **Transfer Speculation Standard**: Gossip and unconfirmed rumours are automatically qualified with phrasing like *"According to reports..."* or *"Negotiations are reportedly ongoing..."*.
-- **No False Confirmations**: Forbids fabricated quotes and sensationalist phrases like *"Officially signed"* or *"Done deal confirmed"* on unconfirmed rumours.
-
-### 4. Scene-by-Scene Visual Directions
-Each script includes precise instructions for future video production:
-- `segment_idx`: Sequential scene number (1 to 6).
-- `narration_text`: Audio narration segment.
-- `visual_type`: Tactical Diagram, Animated Stat Radar, Media Headline Perspective, or Dynamic Typography.
-- `visual_description`: Detailed art guidance prioritizing graphics, data visualizations, and licensed stills.
-- `on_screen_text`: Kinetic text captions for mute viewing.
-- `transition`: Whip pans, zooms, and hard cuts with sound hit suggestions.
-- `approx_duration_sec`: Duration matching spoken audio.
-- *Strict Rule*: Explicitly warns against downloading raw TV match broadcasts (> 3.5s) to ensure zero copyright risk.
-
-### 5. AI Prompting with Deterministic Fallback
-- **Local Ollama LLM**: Invokes configured local models (`llama3:8b`, `mistral`) using structured JSON constraints.
-- **Deterministic Heuristic Engine**: Seamlessly falls back to domain-crafted templates in `script_templates.py` if Ollama is offline or returns invalid JSON, ensuring zero system downtime.
-- **Script Validation**: Automatically scans for robotic clichés, word count boundary violations, and missing segments.
-
-### 6. Script REST API Endpoints
-- `POST /api/v1/scripts/generate`: Generates a script from an approved research topic (`topic_id`, `duration_target_sec`, `tone`).
-- `GET /api/v1/scripts`: Lists scripts with status, topic, and duration filters.
-- `GET /api/v1/scripts/{id}`: Detailed script view with segments, visual directions, sources, and validation results.
-- `PATCH /api/v1/scripts/{id}/status`: Approves or rejects a script (`approved`, `rejected`, `draft`).
-- `POST /api/v1/scripts/{id}/regenerate`: Regenerates a script with new pacing/notes, archiving previous revisions to `ScriptVersion`.
-- `GET /api/v1/scripts/{id}/sources`: Retrieves verifiable source links and claim evidence.
 
 ---
 
@@ -226,7 +256,7 @@ The **Policy Intelligence** module continuously monitors official content and mo
 
 ## 🚀 Windows 11 Startup Commands
 
-### 1. Run Automated Test Suite (54 Tests)
+### 1. Run Automated Test Suite (66 Tests)
 ```powershell
 python -m pytest tests/ -v
 ```
@@ -237,6 +267,7 @@ python run_backend.py
 ```
 - API Endpoint: `http://127.0.0.1:8000`
 - Interactive Swagger Documentation: `http://127.0.0.1:8000/docs`
+- Voice Endpoints: `http://127.0.0.1:8000/api/v1/voice/assets`
 - Scripts Endpoints: `http://127.0.0.1:8000/api/v1/scripts`
 - Research Endpoints: `http://127.0.0.1:8000/api/v1/research/topics`
 - Policy Status Endpoint: `http://127.0.0.1:8000/api/v1/policy/status`
@@ -246,4 +277,4 @@ python run_backend.py
 python run_dashboard.py
 ```
 - Open browser at `http://localhost:8501`
-- Navigate to **Content Studio** to select approved topics, choose 30s/45s/60s duration, generate scripts, inspect scene-by-scene visual directions, and review policy warnings.
+- Navigate to **Content Studio** ➔ **Voice Studio** tab to synthesize AI speech, record with your microphone, or upload custom audio tracks.

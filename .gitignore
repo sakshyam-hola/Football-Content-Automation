@@ -28,6 +28,12 @@ logs/
 output/
 temp/
 assets/cache/
+data/audio/originals/*
+!data/audio/originals/.gitkeep
+data/audio/processed/*
+!data/audio/processed/.gitkeep
+data/audio/segments/*
+!data/audio/segments/.gitkeep
 
 # Streamlit
 .streamlit/secrets.toml

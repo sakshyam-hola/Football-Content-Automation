@@ -24,6 +24,11 @@ from backend.models.script import (
     Script,
     ScriptVersion,
 )
+from backend.models.audio import (
+    AudioAsset,
+    AudioSegment,
+    VoiceProfile,
+)
 
 __all__ = [
     "Base",
@@ -33,6 +38,9 @@ __all__ = [
     "ResearchCategoryConfig",
     "Script",
     "ScriptVersion",
+    "AudioAsset",
+    "AudioSegment",
+    "VoiceProfile",
     "ContentItem",
     "VideoJob",
     "PlatformType",

@@ -8,6 +8,7 @@ from backend.routers.settings import router as settings_router
 from backend.routers.policy import router as policy_router
 from backend.routers.research import router as research_router
 from backend.routers.scripts import router as scripts_router
+from backend.routers.voice import router as voice_router
 
 __all__ = [
     "health_router",
@@ -17,4 +18,5 @@ __all__ = [
     "policy_router",
     "research_router",
     "scripts_router",
+    "voice_router",
 ]
