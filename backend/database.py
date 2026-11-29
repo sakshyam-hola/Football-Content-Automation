@@ -86,10 +86,9 @@ def _migrate_publishing_columns(target_engine=engine):
     Add additive PublishingJob and PlatformPublication queue fields.
 
     This migration never drops or rewrites existing rows. Existing SQLite tables
-    receive only new nullable/defaulted columns. The SQLAlchemy metadata constraints
-    apply to newly created tables and future application writes; existing SQLite
-    table constraints are documented as a known limitation until an Alembic table
-    rebuild migration is introduced.
+    receive only new nullable/defaulted columns. SQLAlchemy constraints apply to
+    newly created tables; existing SQLite table constraints require a future
+    Alembic table rebuild migration.
     """
     try:
         inspector = inspect(target_engine)
@@ -105,7 +104,7 @@ def _migrate_publishing_columns(target_engine=engine):
             ("safe_error_summary", "TEXT"),
         ]
         platform_publication_columns = [
-            ("attempt_count", "INTEGER NOT NULL DEFAULT 0"),
+            ("attempt_count", "INTEGER NOT NOT DEFAULT 0"),
             ("max_attempts", "INTEGER NOT NULL DEFAULT 3"),
             ("next_attempt_at", "DATETIME"),
             ("last_attempt_at", "DATETIME"),
@@ -132,29 +131,29 @@ def _migrate_publishing_columns(target_engine=engine):
                         ))
                         logger.info("Migrated platform_publications: added column '%s'", column_name)
 
-        # create_all() does not add indexes to existing tables. These statements
-        # are idempotent and cover claim/retry/recovery lookups for existing DBs.
         with target_engine.begin() as conn:
-            conn.execute(text(
-                "CREATE INDEX IF NOT EXISTS ix_publishing_jobs_claim "
-                "ON publishing_jobs(execution_status, next_attempt_at, lease_expires_at)"
-            ))
-            conn.execute(text(
-                "CREATE INDEX IF NOT EXISTS ix_publishing_jobs_worker_id "
-                "ON publishing_jobs(worker_id)"
-            ))
-            conn.execute(text(
-                "CREATE INDEX IF NOT EXISTS ix_publishing_jobs_lease_expires_at "
-                "ON publishing_jobs(lease_expires_at)"
-            ))
-            conn.execute(text(
-                "CREATE INDEX IF NOT EXISTS ix_platform_publications_retry "
-                "ON platform_publications(publication_status, next_attempt_at)"
-            ))
-            conn.execute(text(
-                "CREATE INDEX IF NOT EXISTS ix_platform_publications_next_attempt_at "
-                "ON platform_publications(next_attempt_at)"
-            ))
+            if "publishing_jobs" in table_names:
+                conn.execute(text(
+                    "CREATE INDEX IF NOT EXISTS ix_publishing_jobs_claim "
+                    "ON publishing_jobs(execution_status, next_attempt_at, lease_expires_at)"
+                ))
+                conn.execute(text(
+                    "CREATE INDEX IF NOT EXISTS ix_publishing_jobs_worker_id "
+                    "ON publishing_jobs(worker_id)"
+                ))
+                conn.execute(text(
+                    "CREATE INDEX IF NOT EXISTS ix_publishing_jobs_lease_expires_at "
+                    "ON publishing_jobs(lease_expires_at)"
+                ))
+            if "platform_publications" in table_names:
+                conn.execute(text(
+                    "CREATE INDEX IF NOT EXISTS ix_platform_publications_retry "
+                    "ON platform_publications(publication_status, next_attempt_at)"
+                ))
+                conn.execute(text(
+                    "CREATE INDEX IF NOT EXISTS ix_platform_publications_next_attempt_at "
+                    "ON platform_publications(next_attempt_at)"
+                ))
     except Exception as exc:
         logger.error("Publishing schema migration failed: %s", exc, exc_info=True)
         raise
