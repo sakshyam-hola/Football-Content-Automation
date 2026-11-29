@@ -2,6 +2,7 @@
 FootyFlow AI - Policy Crawler Service
 Extracts clean, structured text from official platform policy URLs.
 Handles network errors, timeouts, robots.txt, and enforces respectful crawling.
+Identifies empty or dynamic client-side SPA shells and marks them as incomplete.
 """
 import hashlib
 import logging
@@ -17,6 +18,7 @@ from backend.logging_config import logger
 USER_AGENT = "FootyFlowAI-PolicyBot/1.0 (+https://footyflow.local; automated policy intelligence)"
 DEFAULT_TIMEOUT = 12.0
 MAX_RETRIES = 2
+MIN_MEANINGFUL_WORDS = 15
 
 
 class PolicyCrawler:
@@ -95,6 +97,22 @@ class PolicyCrawler:
 
                     if response.status_code == 200:
                         parsed = self.clean_html_content(response.text)
+
+                        # Detect dynamically rendered client-side SPA shells with minimal/no static text
+                        if parsed["word_count"] < MIN_MEANINGFUL_WORDS:
+                            return {
+                                "success": False,
+                                "status": "incomplete",
+                                "status_code": 200,
+                                "title": parsed["title"],
+                                "cleaned_text": parsed["cleaned_text"],
+                                "content_hash": parsed["content_hash"],
+                                "char_count": parsed["char_count"],
+                                "word_count": parsed["word_count"],
+                                "error": f"Page returned dynamic client-side SPA shell ({parsed['word_count']} words). Content requires JavaScript execution.",
+                                "retrieved_at": datetime.now(timezone.utc),
+                            }
+
                         return {
                             "success": True,
                             "status": "success",
@@ -104,7 +122,7 @@ class PolicyCrawler:
                             "content_hash": parsed["content_hash"],
                             "char_count": parsed["char_count"],
                             "word_count": parsed["word_count"],
-                            "raw_html": response.text[:50000],  # Keep sample of raw HTML
+                            "raw_html": response.text[:50000],
                             "retrieved_at": datetime.now(timezone.utc),
                         }
                     elif response.status_code in [401, 403, 429]:

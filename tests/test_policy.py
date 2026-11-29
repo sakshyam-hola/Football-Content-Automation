@@ -145,6 +145,10 @@ async def test_duplicate_snapshot_prevention():
         source = db.query(PolicySource).filter(PolicySource.url == "https://support.google.com/youtube/answer/6162278").first()
         assert source is not None
 
+        # Clean existing test snapshots for this source to ensure isolated test run
+        db.query(PolicySnapshot).filter(PolicySnapshot.source_id == source.id).delete()
+        db.commit()
+
         with patch("backend.services.policy_crawler.policy_crawler.fetch_policy") as mock_fetch:
             parsed = policy_crawler.clean_html_content(SAMPLE_HTML_V1)
             mock_fetch.return_value = {
