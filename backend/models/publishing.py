@@ -11,7 +11,6 @@ from sqlalchemy import (
     Boolean,
     CheckConstraint,
     Column,
-    DateTime,
     ForeignKey,
     Index,
     Integer,
@@ -20,11 +19,12 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
     event,
+    text,
 )
 from sqlalchemy.orm import relationship
 
 from backend.database import Base
-from backend.models.base import TimestampMixin
+from backend.models.base import TimestampMixin, UTCDateTime
 from backend.models.video import VideoProject
 
 
@@ -59,7 +59,7 @@ class PublicationStatus(str, Enum):
 
 
 def utc_now() -> datetime:
-    """Return a timezone-aware UTC timestamp for queue and audit fields."""
+    """Return an aware UTC timestamp for queue and audit fields."""
     return datetime.now(timezone.utc)
 
 
@@ -73,7 +73,7 @@ class SocialAccount(Base, TimestampMixin):
     account_name = Column(String(255), nullable=False)
     encrypted_access_token = Column(Text, nullable=False)
     encrypted_refresh_token = Column(Text, nullable=True)
-    token_expiry = Column(DateTime, nullable=True)
+    token_expiry = Column(UTCDateTime, nullable=True)
     scopes = Column(JSON, default=list, nullable=False)
     account_status = Column(String(50), default=AccountStatus.CONNECTED.value, nullable=False, index=True)
     is_mock = Column(Boolean, default=True, nullable=False)
@@ -102,20 +102,30 @@ class PublishingJob(Base, TimestampMixin):
     requested_by = Column(String(255), nullable=False)
 
     execution_status = Column(String(50), default=JobExecutionStatus.QUEUED.value, nullable=False, index=True)
-    scheduled_at = Column(DateTime, nullable=True)
-    started_at = Column(DateTime, nullable=True)
-    completed_at = Column(DateTime, nullable=True)
+    scheduled_at = Column(UTCDateTime, nullable=True)
+    started_at = Column(UTCDateTime, nullable=True)
+    completed_at = Column(UTCDateTime, nullable=True)
     error_message = Column(Text, nullable=True)
     safe_error_summary = Column(Text, nullable=True)
 
-    attempt_count = Column(Integer, default=0, nullable=False)
-    max_attempts = Column(Integer, default=3, nullable=False)
-    next_attempt_at = Column(DateTime, nullable=True)
-    last_attempt_at = Column(DateTime, nullable=True)
+    attempt_count = Column(
+        Integer,
+        default=0,
+        server_default=text("0"),
+        nullable=False,
+    )
+    max_attempts = Column(
+        Integer,
+        default=3,
+        server_default=text("3"),
+        nullable=False,
+    )
+    next_attempt_at = Column(UTCDateTime, nullable=True)
+    last_attempt_at = Column(UTCDateTime, nullable=True)
     worker_id = Column(String(255), nullable=True, index=True)
-    lease_expires_at = Column(DateTime, nullable=True, index=True)
+    lease_expires_at = Column(UTCDateTime, nullable=True)
 
-    idempotency_key = Column(String(128), unique=True, index=True, nullable=False)
+    idempotency_key = Column(String(128), nullable=False)
 
     video_project = relationship("VideoProject", back_populates="publishing_jobs")
     publications = relationship(
@@ -137,6 +147,7 @@ class PublishingJob(Base, TimestampMixin):
     )
 
     __table_args__ = (
+        UniqueConstraint("idempotency_key", name="uq_publishing_jobs_idempotency_key"),
         CheckConstraint("attempt_count >= 0", name="ck_publishing_jobs_attempt_count_nonnegative"),
         CheckConstraint("max_attempts >= 1", name="ck_publishing_jobs_max_attempts_positive"),
         CheckConstraint("attempt_count <= max_attempts", name="ck_publishing_jobs_attempt_within_limit"),
@@ -144,12 +155,19 @@ class PublishingJob(Base, TimestampMixin):
             "execution_status IN ('draft', 'queued', 'running', 'completed', 'failed', 'cancelled')",
             name="ck_publishing_jobs_execution_status",
         ),
+        CheckConstraint(
+            "(worker_id IS NULL AND lease_expires_at IS NULL) "
+            "OR (worker_id IS NOT NULL AND lease_expires_at IS NOT NULL)",
+            name="ck_publishing_jobs_lease_consistency",
+        ),
         Index(
-            "ix_publishing_jobs_claim",
+            "ix_publishing_jobs_scheduled_queue",
             "execution_status",
+            "scheduled_at",
             "next_attempt_at",
             "lease_expires_at",
         ),
+        Index("ix_publishing_jobs_idempotency_key", "idempotency_key", unique=True),
     )
 
     def __repr__(self) -> str:
@@ -180,10 +198,20 @@ class PlatformPublication(Base, TimestampMixin):
     platform_error_code = Column(String(100), nullable=True)
     platform_error_message = Column(Text, nullable=True)
 
-    attempt_count = Column(Integer, default=0, nullable=False)
-    max_attempts = Column(Integer, default=3, nullable=False)
-    next_attempt_at = Column(DateTime, nullable=True, index=True)
-    last_attempt_at = Column(DateTime, nullable=True)
+    attempt_count = Column(
+        Integer,
+        default=0,
+        server_default=text("0"),
+        nullable=False,
+    )
+    max_attempts = Column(
+        Integer,
+        default=3,
+        server_default=text("3"),
+        nullable=False,
+    )
+    next_attempt_at = Column(UTCDateTime, nullable=True)
+    last_attempt_at = Column(UTCDateTime, nullable=True)
     safe_error_summary = Column(Text, nullable=True)
 
     publishing_job = relationship("PublishingJob", back_populates="publications")
@@ -245,8 +273,14 @@ class PublishingGatekeeperSnapshot(Base):
     overall_status = Column(String(20), nullable=False)
     result = Column(JSON, nullable=False, default=dict)
     metadata_hash = Column(String(64), nullable=True, index=True)
-    evaluated_at = Column(DateTime, default=utc_now, nullable=False, index=True)
-    expires_at = Column(DateTime, nullable=True, index=True)
+    evaluated_at = Column(
+        UTCDateTime,
+        default=utc_now,
+        server_default=text("CURRENT_TIMESTAMP"),
+        nullable=False,
+        index=True,
+    )
+    expires_at = Column(UTCDateTime, nullable=True, index=True)
 
     publishing_job = relationship("PublishingJob", back_populates="gatekeeper_snapshots")
     video_project = relationship("VideoProject", back_populates="publishing_gatekeeper_snapshots")
@@ -260,13 +294,18 @@ class PublishingAuditEvent(Base):
     """
     Credential-safe publication audit event.
 
-    This table intentionally has no token, ciphertext, API credential, or raw
-    request payload fields. Store only bounded summaries and provider error codes.
+    This table has no token, ciphertext, API credential, or raw request payload fields.
     """
     __tablename__ = "publishing_audit_events"
 
     id = Column(Integer, primary_key=True, index=True)
-    created_at = Column(DateTime, default=utc_now, nullable=False, index=True)
+    created_at = Column(
+        UTCDateTime,
+        default=utc_now,
+        server_default=text("CURRENT_TIMESTAMP"),
+        nullable=False,
+        index=True,
+    )
     publishing_job_id = Column(
         Integer,
         ForeignKey(PublishingJob.id, ondelete="SET NULL"),
@@ -302,6 +341,8 @@ class PublishingAuditEvent(Base):
 
     __table_args__ = (
         CheckConstraint("length(trim(event_type)) > 0", name="ck_publishing_audit_event_type"),
+        Index("ix_publishing_audit_job_created", "publishing_job_id", "created_at"),
+        Index("ix_publishing_audit_event_created", "event_type", "created_at"),
     )
 
 
