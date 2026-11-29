@@ -18,7 +18,10 @@ class AudioAsset(Base, TimestampMixin):
     __tablename__ = "audio_assets"
 
     # Reference to script
-    script_id = Column(Integer, ForeignKey("scripts.id"), nullable=False, index=True)
+    script_id = Column(Integer, ForeignKey("scripts.id"), nullable=True, index=True)
+    # MIME type of the audio file (tests expect this field)
+    mime_type = Column(String(50), nullable=True)
+
 
     # Narration Method: "ai_generated", "own_voice_recording", "own_voice_upload"
     narration_method = Column(String(50), nullable=False, default="ai_generated", index=True)

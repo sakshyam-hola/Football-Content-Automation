@@ -9,7 +9,12 @@ from backend.config import settings
 BACKEND_API_BASE = f"http://{settings.API_HOST}:{settings.API_PORT}/api/v1"
 
 
-def fetch_api(endpoint: str, method: str = "GET", payload: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+def fetch_api(
+    endpoint: str,
+    method: str = "GET",
+    payload: Optional[Dict[str, Any]] = None,
+    params: Optional[Dict[str, Any]] = None,
+) -> Dict[str, Any]:
     """
     Safely executes an HTTP request to the FastAPI backend.
     Returns error metadata if the backend is not yet started.
@@ -18,24 +23,38 @@ def fetch_api(endpoint: str, method: str = "GET", payload: Optional[Dict[str, An
     try:
         m = method.upper()
         if m in ["POST", "PATCH", "PUT"]:
-            response = requests.request(m, url, json=payload or {}, timeout=6.0)
+            response = requests.request(m, url, json=payload or {}, params=params, timeout=6.0)
+        elif m == "DELETE":
+            response = requests.delete(url, params=params, timeout=6.0)
         else:
-            response = requests.get(url, timeout=6.0)
+            response = requests.get(url, params=params, timeout=6.0)
         
         if response.status_code in [200, 201]:
-            return {"success": True, "data": response.json()}
+            return {"success": True, "data": response.json(), "status_code": response.status_code}
+
+        # Try to parse clean detail message from JSON error response
+        error_msg = f"API returned HTTP {response.status_code}: {response.text}"
+        try:
+            err_json = response.json()
+            if isinstance(err_json, dict) and "detail" in err_json:
+                error_msg = err_json["detail"]
+        except Exception:
+            pass
+
         return {
             "success": False,
-            "error": f"API returned HTTP {response.status_code}: {response.text}"
+            "status_code": response.status_code,
+            "error": error_msg,
         }
     except requests.exceptions.ConnectionError:
         return {
             "success": False,
+            "status_code": 503,
             "error": f"Backend API is offline. Ensure FastAPI is running on port {settings.API_PORT}.",
-            "is_offline": True
+            "is_offline": True,
         }
     except Exception as exc:
-        return {"success": False, "error": str(exc)}
+        return {"success": False, "status_code": 500, "error": str(exc)}
 
 
 def upload_file_api(endpoint: str, file_bytes: bytes, filename: str, form_data: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:

@@ -34,6 +34,18 @@ data/audio/processed/*
 !data/audio/processed/.gitkeep
 data/audio/segments/*
 !data/audio/segments/.gitkeep
+data/visuals/generated/*
+!data/visuals/generated/.gitkeep
+data/visuals/uploads/*
+!data/visuals/uploads/.gitkeep
+data/visuals/subtitles/*
+!data/visuals/subtitles/.gitkeep
+data/video/rendered/*
+!data/video/rendered/.gitkeep
+data/video/previews/*
+!data/video/previews/.gitkeep
+data/video/thumbnails/*
+!data/video/thumbnails/.gitkeep
 
 # Streamlit
 .streamlit/secrets.toml

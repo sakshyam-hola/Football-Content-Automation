@@ -18,11 +18,11 @@ from dashboard.components import (
 def render_content_studio_page():
     render_page_header(
         title="Content Studio",
-        subtitle="Script Generation & Voiceover agents crafting high-retention short-form football narratives.",
-        badge="Phase 5: Operational"
+        subtitle="Script Generation, Voiceover, & Video Production agents crafting high-retention short-form football videos.",
+        badge="Phase 6: Operational"
     )
 
-    tab1, tab2 = st.tabs(["📝 Script Studio", "🎙️ Voice Studio (AI & Personal)"])
+    tab1, tab2, tab3 = st.tabs(["📝 Script Studio", "🎙️ Voice Studio (AI & Personal)", "🎬 Video Studio (Phase 6)"])
 
     # =========================================================================
     # TAB 1: SCRIPT STUDIO
@@ -616,3 +616,338 @@ def render_content_studio_page():
                                         st.rerun()
                                     else:
                                         st.error(f"Regeneration failed: {res.get('error')}")
+
+    # =========================================================================
+    # TAB 3: VIDEO STUDIO (PHASE 6 - OPERATIONAL)
+    # =========================================================================
+    with tab3:
+        # Fetch projects, approved scripts, approved audio, templates, and hardware profile
+        proj_res = fetch_api("video/projects")
+        tmpl_res = fetch_api("video/templates")
+        v_assets_res = fetch_api("video/assets")
+        hw_res = fetch_api("video/hardware")
+        all_scripts_res = fetch_api("scripts?limit=50")
+        all_audio_res = fetch_api("voice/assets?limit=50")
+
+        projects_list = proj_res.get("data", []) if proj_res.get("success") else []
+        templates_list = tmpl_res.get("data", []) if tmpl_res.get("success") else []
+        visual_assets = v_assets_res.get("data", []) if v_assets_res.get("success") else []
+        hw_info = hw_res.get("data", {}) if hw_res.get("success") else {}
+
+        raw_scripts = all_scripts_res.get("data", []) if all_scripts_res.get("success") else []
+        raw_audio = all_audio_res.get("data", []) if all_audio_res.get("success") else []
+
+        # Filter strictly approved scripts and approved audio
+        app_scripts = [s for s in raw_scripts if s.get("approval_status") == "approved"]
+        app_audio = [a for a in raw_audio if a.get("approval_status") == "approved"]
+
+        # KPI Tiles
+        vk1, vk2, vk3, vk4 = st.columns(4)
+        with vk1:
+            render_kpi_card(title="VIDEO PROJECTS", value=str(len(projects_list)), subtitle="In Production")
+        with vk2:
+            completed_count = sum(1 for p in projects_list if p.get("status") == "completed")
+            render_kpi_card(title="RENDERED VIDEOS", value=str(completed_count), subtitle="Exports Ready")
+        with vk3:
+            final_approved = sum(1 for p in projects_list if p.get("approval_status") == "approved")
+            render_kpi_card(title="APPROVED VIDEOS", value=str(final_approved), subtitle="Cleared for Publishing")
+        with vk4:
+            hw_mode_txt = "GPU (NVENC)" if hw_info.get("nvenc_available") else "CPU (libx264)"
+            render_kpi_card(title="ACCELERATION", value=hw_mode_txt, subtitle=f"FFmpeg {hw_info.get('ffmpeg_version', '9.0')}")
+
+        st.markdown("<br>", unsafe_allow_html=True)
+
+        # -------------------------------------------------------------
+        # Section 1: Create Vertical Video Project
+        # -------------------------------------------------------------
+        st.markdown("### 🎬 Create Vertical Video Project (9:16)")
+        with st.container():
+            st.markdown('<div style="background: #111827; border: 1px solid #1E293B; border-radius: 8px; padding: 20px; margin-bottom: 25px;">', unsafe_allow_html=True)
+
+            if not app_scripts or not app_audio:
+                st.warning("⚠️ Video production requires both an **Approved Script** and an **Approved Narration Track**. Approve assets in the Script & Voice tabs first.")
+            else:
+                pc1, pc2 = st.columns(2)
+                with pc1:
+                    script_options = {s["id"]: f"#{s['id']} — {s['title'][:45]} ({s['duration_target_sec']}s)" for s in app_scripts}
+                    chosen_script_id = st.selectbox("1. Select Approved Script:", options=list(script_options.keys()), format_func=lambda x: script_options[x], key="vid_sel_script")
+
+                    # Filter audio matching script if available, else all approved
+                    matching_audio = [a for a in app_audio if a.get("script_id") == chosen_script_id]
+                    usable_audio = matching_audio if matching_audio else app_audio
+
+                    audio_options = {a["id"]: f"Audio #{a['id']} ({a['narration_method']}, {round(a.get('duration_sec', 0.0), 1)}s)" for a in usable_audio}
+                    chosen_audio_id = st.selectbox("2. Select Approved Audio Track:", options=list(audio_options.keys()), format_func=lambda x: audio_options[x], key="vid_sel_audio")
+
+                with pc2:
+                    tmpl_options = {t["template_key"]: f"{t['name']} ({t.get('category', 'sports')})" for t in templates_list}
+                    chosen_template = st.selectbox("3. Video Template & Style:", options=list(tmpl_options.keys()) if tmpl_options else ["documentary"], format_func=lambda x: tmpl_options.get(x, x), key="vid_sel_tmpl")
+
+                    proj_title_input = st.text_input("4. Project Title (optional):", placeholder="e.g. Mbappe 300 Goals Reel", key="vid_custom_title")
+
+                # Style & Audio Settings
+                st.markdown("#### 🎨 Custom Visual Theme & Audio Ducking")
+                sc1, sc2, sc3 = st.columns(3)
+                with sc1:
+                    theme_accent = st.color_picker("Theme Accent Color:", value="#00FF87", key="vp_theme_accent")
+                with sc2:
+                    sub_preset = st.selectbox("Subtitle Style:", options=["bold_yellow_stroke", "bold_white_clean"], key="vp_sub_style")
+                with sc3:
+                    bgm_vol = st.slider("Background Music Ducking Volume:", min_value=0.05, max_value=0.30, value=0.12, step=0.01, key="vp_bgm_vol")
+
+                # Policy Notice
+                st.info("🛡️ **Policy Intelligence Copyright Screening Active:** Commercial match TV broadcast clips are blocked. Original synthetic football cards, tactical pitches, and creator-licensed assets will be utilized.")
+
+                if st.button("🚀 Create Video Project & Generate Storyboard", use_container_width=True, type="primary", key="btn_create_vid_project"):
+                    with st.spinner("Synthesizing storyboard scenes, layouts, and graphics..."):
+                        create_payload = {
+                            "script_id": chosen_script_id,
+                            "audio_asset_id": chosen_audio_id,
+                            "template_key": chosen_template,
+                            "title": proj_title_input if proj_title_input else None,
+                            "settings": {
+                                "theme_accent": theme_accent,
+                                "subtitle_preset": sub_preset,
+                                "bgm_volume": bgm_vol
+                            }
+                        }
+                        c_res = fetch_api("video/projects", method="POST", payload=create_payload)
+                        if c_res.get("success"):
+                            st.success(f"Video Project #{c_res['data']['id']} created with {len(c_res['data'].get('scenes', []))} planned scenes!")
+                            st.rerun()
+                        else:
+                            st.error(f"Project creation failed: {c_res.get('error')}")
+
+            st.markdown('</div>', unsafe_allow_html=True)
+
+        # -------------------------------------------------------------
+        # Section 2: Storyboard & Scene Director
+        # -------------------------------------------------------------
+        st.markdown("### 📋 Storyboard & Scene Director")
+        if not projects_list:
+            st.info("No video projects created yet. Use the control panel above to create your first video.")
+        else:
+            proj_dict = {p["id"]: f"Project #{p['id']} — {p['title'][:40]} ({p.get('status', 'draft').upper()})" for p in projects_list}
+            selected_proj_id = st.selectbox("Select Active Video Project:", options=list(proj_dict.keys()), format_func=lambda x: proj_dict[x], key="active_sb_proj")
+
+            active_proj = next((p for p in projects_list if p["id"] == selected_proj_id), None)
+            if active_proj:
+                scenes_list = active_proj.get("scenes", [])
+
+                # Project summary bar
+                p_c1, p_c2, p_c3, p_c4 = st.columns(4)
+                p_c1.metric("Aspect Ratio", active_proj.get("aspect_ratio", "9:16"))
+                p_c2.metric("Resolution", f"{active_proj.get('resolution_width')}x{active_proj.get('resolution_height')}")
+                p_c3.metric("Target Duration", f"{round(active_proj.get('target_duration_sec', 0.0), 1)}s")
+                p_c4.metric("Status", active_proj.get("status", "draft").upper())
+
+                # Storyboard scenes loop
+                st.markdown(f"#### Scenes Breakdown ({len(scenes_list)} Scenes Aligned with Narration)")
+                for sc in scenes_list:
+                    sc_order = sc.get("scene_order", 1)
+                    with st.expander(f"🎬 Scene {sc_order}: {sc.get('segment_name', 'scene').upper()} ({sc.get('start_time_sec', 0)}s - {sc.get('end_time_sec', 0)}s)", expanded=(sc_order == 1)):
+                        s_col1, s_col2 = st.columns([1, 2])
+                        with s_col1:
+                            gen_path = sc.get("generated_asset_path")
+                            if gen_path and os.path.exists(gen_path):
+                                st.image(gen_path, caption=f"Scene {sc_order} Graphic ({sc.get('visual_type')})", use_container_width=True)
+                            else:
+                                st.info("No rendered image file.")
+                        with s_col2:
+                            st.markdown(f"**Narration Text:** *\"{sc.get('narration_text')}\"*")
+                            st.markdown(f"**Visual Type:** `{sc.get('visual_type')}` | **Animation:** `{sc.get('suggested_animation')}` | **Transition:** `{sc.get('transition_type')}`")
+
+                            # Editable Subtitle & Headline
+                            new_sub = st.text_input("Subtitle Text:", value=sc.get("subtitle_text") or sc.get("narration_text"), key=f"sub_txt_{sc['id']}")
+                            new_head = st.text_input("On-Screen Headline:", value=sc.get("headline_text") or "", key=f"head_txt_{sc['id']}")
+
+                            if st.button("💾 Save Scene Changes", key=f"save_sc_{sc['id']}"):
+                                patch_res = fetch_api(f"video/scenes/{sc['id']}", method="PATCH", payload={"subtitle_text": new_sub, "headline_text": new_head})
+                                if patch_res.get("success"):
+                                    st.success(f"Scene {sc_order} updated!")
+                                    st.rerun()
+
+                # Re-generate Storyboard Action
+                if st.button("🔄 Re-plan & Re-synthesize All Scene Graphics", key="btn_regen_storyboard"):
+                    with st.spinner("Regenerating storyboard scenes..."):
+                        rg_res = fetch_api(f"video/projects/{selected_proj_id}/storyboard", method="POST")
+                        if rg_res.get("success"):
+                            st.success("Storyboard regenerated!")
+                            st.rerun()
+                        else:
+                            st.error(f"Regeneration failed: {rg_res.get('error')}")
+
+        st.markdown("<br>", unsafe_allow_html=True)
+
+        # -------------------------------------------------------------
+        # Section 3: Visual Asset Library & Uploads
+        # -------------------------------------------------------------
+        st.markdown("### 🖼️ Visual Asset Library & Copyright Licensing")
+        with st.container():
+            st.markdown('<div style="background: #111827; border: 1px solid #1E293B; border-radius: 8px; padding: 20px; margin-bottom: 25px;">', unsafe_allow_html=True)
+
+            u_col1, u_col2 = st.columns([1, 1])
+            with u_col1:
+                st.markdown("#### Upload Creator Asset")
+                uploaded_vis = st.file_uploader("Upload Image, Video Clip, or Background Audio:", type=["png", "jpg", "jpeg", "webp", "mp4", "mp3", "wav"], key="uploader_vis_asset")
+                vis_title = st.text_input("Asset Title:", placeholder="e.g. Stadium Ambiance B-roll", key="up_vis_title")
+                vis_type_sel = st.selectbox("Asset Type:", options=["image", "video", "background", "audio_bgm"], key="up_vis_type")
+                vis_license_sel = st.selectbox("License Provenance:", options=["creator_owned", "commercial_licensed", "creative_commons_cc_by", "public_domain", "license_unverified"], key="up_vis_license")
+                vis_attrib = st.text_input("Attribution / Source URL:", placeholder="e.g. Licensed from Freepik / Own footage", key="up_vis_attrib")
+
+                if uploaded_vis and vis_title:
+                    if st.button("📤 Upload Asset to Catalog", type="primary", key="btn_upload_vis"):
+                        with st.spinner("Uploading and registering asset..."):
+                            f_bytes = uploaded_vis.read()
+                            form_data = {
+                                "title": vis_title,
+                                "asset_type": vis_type_sel,
+                                "source_type": "creator_upload",
+                                "license_type": vis_license_sel,
+                                "attribution": vis_attrib if vis_attrib else None
+                            }
+                            up_res = upload_file_api("video/assets/upload", f_bytes, uploaded_vis.name, form_data)
+                            if up_res.get("success"):
+                                st.success("Asset catalogued successfully!")
+                                st.rerun()
+                            else:
+                                st.error(f"Upload failed: {up_res.get('error')}")
+
+            with u_col2:
+                st.markdown("#### Asset Catalog")
+                if not visual_assets:
+                    st.info("No external visual assets catalogued yet.")
+                else:
+                    for va in visual_assets[:5]:
+                        v_id = va.get("id")
+                        v_lic = va.get("license_type", "unknown")
+                        v_ver = va.get("verification_status", "verified")
+
+                        badge_color = "#00FF87" if v_ver == "verified" else "#EF4444"
+                        st.markdown(f"""
+                        <div style="background: #161B22; border: 1px solid #30363D; border-radius: 6px; padding: 10px; margin-bottom: 8px;">
+                            <strong>#{v_id} {va.get('title')}</strong> ({va.get('asset_type')})<br>
+                            <span style="color: {badge_color}; font-size: 12px; font-weight: bold;">● {v_lic.upper()} ({v_ver.upper()})</span><br>
+                            <span style="color: #8B949E; font-size: 11px;">Path: {va.get('file_path')}</span>
+                        </div>
+                        """, unsafe_allow_html=True)
+
+            st.markdown('</div>', unsafe_allow_html=True)
+
+        # -------------------------------------------------------------
+        # Section 4: Render Engine & Job Monitor
+        # -------------------------------------------------------------
+        st.markdown("### ⚙️ Video Rendering Engine")
+        with st.container():
+            st.markdown('<div style="background: #111827; border: 1px solid #1E293B; border-radius: 8px; padding: 20px; margin-bottom: 25px;">', unsafe_allow_html=True)
+
+            if not projects_list:
+                st.info("Create a video project above to unlock the rendering pipeline.")
+            else:
+                target_proj_id = selected_proj_id
+                target_proj = next((p for p in projects_list if p["id"] == target_proj_id), None)
+
+                r_col1, r_col2 = st.columns([1, 1])
+                with r_col1:
+                    is_preview_render = st.checkbox("Fast Preview Render (540x960, ~5 seconds)", value=False, key="chk_preview_render")
+
+                    hw_options = ["cpu_libx264"]
+                    if hw_info.get("nvenc_available"):
+                        hw_options.append("gpu_nvenc")
+                    sel_hw = st.selectbox("Hardware Encoder:", options=hw_options, key="sel_hw_mode")
+
+                    if st.button("🚀 Render Video with FFmpeg", type="primary", use_container_width=True, key="btn_trigger_render"):
+                        r_payload = {
+                            "project_id": target_proj_id,
+                            "is_preview": is_preview_render,
+                            "hardware_mode": sel_hw
+                        }
+                        r_res = fetch_api(f"video/projects/{target_proj_id}/render", method="POST", payload=r_payload)
+                        if r_res.get("success"):
+                            st.success(f"Render job #{r_res['data']['id']} started in background!")
+                            st.rerun()
+                        else:
+                            st.error(f"Render submission error: {r_res.get('error')}")
+
+                with r_col2:
+                    # Live Job Progress Tracking
+                    jobs_res = fetch_api(f"video/render-jobs?project_id={target_proj_id}")
+                    jobs_list = jobs_res.get("data", []) if jobs_res.get("success") else []
+
+                    if jobs_list:
+                        latest_job = jobs_list[0]
+                        j_status = latest_job.get("status", "unknown")
+                        j_pct = latest_job.get("progress_percent", 0)
+                        j_stage = latest_job.get("stage", "idle")
+
+                        st.markdown(f"**Latest Job #{latest_job['id']} Status:** `{j_status.upper()}`")
+                        st.progress(j_pct / 100.0)
+                        st.caption(f"Stage: `{j_stage}` | Hardware: `{latest_job.get('hardware_mode')}`")
+
+                        if j_status == "processing":
+                            if st.button("🛑 Cancel Render", key="btn_cancel_job"):
+                                fetch_api(f"video/render-jobs/{latest_job['id']}/cancel", method="POST")
+                                st.warning("Cancellation requested.")
+                                st.rerun()
+                        elif j_status == "failed":
+                            st.error(f"Error: {latest_job.get('error_message')}")
+                            if st.button("🔄 Retry Render", key="btn_retry_job"):
+                                fetch_api(f"video/render-jobs/{latest_job['id']}/retry", method="POST")
+                                st.info("Retrying job...")
+                                st.rerun()
+                    else:
+                        st.caption("No rendering jobs triggered for this project yet.")
+
+            st.markdown('</div>', unsafe_allow_html=True)
+
+        # -------------------------------------------------------------
+        # Section 5: Video Preview & Human Approval
+        # -------------------------------------------------------------
+        st.markdown("### 📺 Video Preview & Final Quality Approval")
+        outputs_res = fetch_api("video/outputs")
+        outputs_list = outputs_res.get("data", []) if outputs_res.get("success") else []
+
+        if not outputs_list:
+            st.info("No rendered video outputs available. Complete a render job to review exported videos.")
+        else:
+            out_options = {o["id"]: f"Output #{o['id']} (Proj #{o['project_id']}, {o.get('resolution')}, {round(o.get('duration_sec', 0), 1)}s, {o.get('approval_status').upper()})" for o in outputs_list}
+            selected_out_id = st.selectbox("Select Rendered Video Output:", options=list(out_options.keys()), format_func=lambda x: out_options[x], key="sel_video_output")
+
+            active_output = next((o for o in outputs_list if o["id"] == selected_out_id), None)
+            if active_output:
+                v_col1, v_col2 = st.columns([1, 1])
+
+                with v_col1:
+                    # Stream video directly
+                    stream_url = f"{BACKEND_API_BASE}/video/outputs/{active_output['id']}/stream"
+                    st.video(stream_url)
+
+                with v_col2:
+                    st.markdown("#### Technical Video Specifications")
+                    st.markdown(f"- **Resolution:** `{active_output.get('resolution')}` (9:16 Vertical)")
+                    st.markdown(f"- **Duration:** `{round(active_output.get('duration_sec', 0.0), 2)} seconds`")
+                    st.markdown(f"- **Frame Rate:** `{active_output.get('fps')} FPS`")
+                    st.markdown(f"- **Codecs:** Video `{active_output.get('video_codec').upper()}` / Audio `{active_output.get('audio_codec').upper()}`")
+                    st.markdown(f"- **File Size:** `{round(active_output.get('file_size_bytes', 0) / (1024 * 1024), 2)} MB`")
+                    st.markdown(f"- **File Path:** `{active_output.get('file_path')}`")
+
+                    # Approval Status
+                    cur_app = active_output.get("approval_status", "pending")
+                    st.markdown(f"**Human Quality Review Status:** `{cur_app.upper()}`")
+
+                    st.markdown("<hr style='margin: 10px 0; border-color: #1E293B;'>", unsafe_allow_html=True)
+                    app_c1, app_c2 = st.columns(2)
+                    with app_c1:
+                        if cur_app != "approved":
+                            if st.button("✅ Approve Video Output", type="primary", use_container_width=True, key=f"btn_app_vid_{active_output['id']}"):
+                                ap_res = fetch_api(f"video/outputs/{active_output['id']}/approval", method="PATCH", payload={"approval_status": "approved"})
+                                if ap_res.get("success"):
+                                    st.success("Video approved for publishing!")
+                                    st.rerun()
+                    with app_c2:
+                        if cur_app != "rejected":
+                            if st.button("❌ Reject Video Output", use_container_width=True, key=f"btn_rej_vid_{active_output['id']}"):
+                                rj_res = fetch_api(f"video/outputs/{active_output['id']}/approval", method="PATCH", payload={"approval_status": "rejected"})
+                                if rj_res.get("success"):
+                                    st.warning("Video output rejected.")
+                                    st.rerun()

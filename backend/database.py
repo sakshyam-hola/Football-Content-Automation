@@ -36,6 +36,14 @@ def _migrate_columns():
     """Dynamically ensures newly added columns exist in SQLite tables."""
     try:
         inspector = inspect(engine)
+        if "audio_assets" in inspector.get_table_names():
+            existing_audio_cols = {c["name"] for c in inspector.get_columns("audio_assets")}
+            if "mime_type" not in existing_audio_cols:
+                with engine.connect() as conn:
+                    conn.execute(text("ALTER TABLE audio_assets ADD COLUMN mime_type VARCHAR(50)"))
+                    conn.commit()
+                logger.info("Migrated audio_assets: added column 'mime_type'")
+
         if "research_topics" in inspector.get_table_names():
             existing_cols = {c["name"] for c in inspector.get_columns("research_topics")}
             
@@ -68,7 +76,7 @@ def _migrate_columns():
 def init_db():
     """Initializes database schema and ensures all tables and columns exist."""
     try:
-        from backend.models import base, content, system, policy, research, script, audio
+        from backend.models import base, content, system, policy, research, script, audio, video, monetization
         Base.metadata.create_all(bind=engine)
         _migrate_columns()
         logger.info("Database tables initialized successfully on %s", settings.resolved_database_url)

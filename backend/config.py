@@ -37,6 +37,16 @@ class Settings(BaseSettings):
     ELEVENLABS_API_KEY: str | None = None
     N8N_WEBHOOK_URL: str | None = None
 
+    # Monetization Guardian Background Worker Queue (Phase 7)
+    MONETIZATION_ASYNC_WORKERS: int = 2
+    MONETIZATION_MAX_QUEUE_SIZE: int = 10
+
+    # Publishing Agent & Distribution (Phase 8)
+    PUBLISHING_TOKEN_ENCRYPTION_KEY: str | None = None
+    PUBLISHING_MOCK_MODE: bool = True
+    PUBLISHING_ASYNC_WORKERS: int = 2
+    PUBLISHING_MAX_QUEUE_SIZE: int = 10
+
     model_config = SettingsConfigDict(
         env_file=os.path.join(BASE_DIR, ".env"),
         env_file_encoding="utf-8",

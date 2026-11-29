@@ -7,6 +7,14 @@ from backend.models.content import (
     VideoJob,
     PlatformType,
     ContentStatus,
+ )
+
+from backend.models.monetization import (
+    MonetizationAssessment,
+    PlatformAssessment,
+    MonetizationFinding,
+    AssessmentReview,
+    AssessmentInterruptionFinding,
 )
 from backend.models.system import AgentExecutionRecord, SystemLog
 from backend.models.policy import (
@@ -14,20 +22,77 @@ from backend.models.policy import (
     PolicySnapshot,
     PolicyChange,
     PolicyRule,
+ )
+
+from backend.models.monetization import (
+    MonetizationAssessment,
+    PlatformAssessment,
+    MonetizationFinding,
+    AssessmentReview,
+    AssessmentInterruptionFinding,
 )
 from backend.models.research import (
     ResearchTopic,
     ResearchSource,
     ResearchCategoryConfig,
+ )
+
+from backend.models.monetization import (
+    MonetizationAssessment,
+    PlatformAssessment,
+    MonetizationFinding,
+    AssessmentReview,
+    AssessmentInterruptionFinding,
 )
 from backend.models.script import (
     Script,
     ScriptVersion,
+ )
+
+from backend.models.monetization import (
+    MonetizationAssessment,
+    PlatformAssessment,
+    MonetizationFinding,
+    AssessmentReview,
+    AssessmentInterruptionFinding,
 )
 from backend.models.audio import (
     AudioAsset,
     AudioSegment,
     VoiceProfile,
+ )
+
+from backend.models.monetization import (
+    MonetizationAssessment,
+    PlatformAssessment,
+    MonetizationFinding,
+    AssessmentReview,
+    AssessmentInterruptionFinding,
+)
+from backend.models.video import (
+    VideoTemplate,
+    VisualAsset,
+    VideoProject,
+    StoryboardScene,
+    RenderJob,
+    VideoOutput,
+ )
+
+from backend.models.monetization import (
+    MonetizationAssessment,
+    PlatformAssessment,
+    MonetizationFinding,
+    AssessmentReview,
+    AssessmentInterruptionFinding,
+)
+from backend.models.publishing import (
+    SocialAccount,
+    PublishingJob,
+    PlatformPublication,
+    PublishingPlatform,
+    AccountStatus,
+    JobExecutionStatus,
+    PublicationStatus,
 )
 
 __all__ = [
@@ -51,4 +116,22 @@ __all__ = [
     "PolicySnapshot",
     "PolicyChange",
     "PolicyRule",
+    "VideoTemplate",
+    "VisualAsset",
+    "VideoProject",
+    "StoryboardScene",
+    "RenderJob",
+    "VideoOutput",
+    "MonetizationAssessment",
+    "PlatformAssessment",
+    "MonetizationFinding",
+    "AssessmentReview",
+    "AssessmentInterruptionFinding",
+    "SocialAccount",
+    "PublishingJob",
+    "PlatformPublication",
+    "PublishingPlatform",
+    "AccountStatus",
+    "JobExecutionStatus",
+    "PublicationStatus",
 ]

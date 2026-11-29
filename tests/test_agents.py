@@ -30,9 +30,9 @@ def test_list_agents_api():
     assert response.status_code == 200
     data = response.json()
     assert data["total_agents"] == 9
-    # In Phase 5: Policy, Research, Script, and Voice agents are operational (4 active, 5 placeholders)
-    assert data["active_count"] == 4
-    assert data["placeholder_count"] == 5
+    # In Phase 7: Policy, Research, Script, Voice, Video, and Monetization agents are operational (6 active, 3 placeholders)
+    assert data["active_count"] == 6
+    assert data["placeholder_count"] == 3
     assert len(data["agents"]) == 9
 
 

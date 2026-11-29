@@ -12,6 +12,8 @@ from backend.logging_config import logger
 from backend.database import init_db, SessionLocal
 from backend.services.policy_service import policy_service
 from backend.services.research_service import research_service
+from backend.services.monetization_recovery import recover_interrupted_assessments
+from backend.services.monetization_queue import monetization_worker_queue
 from backend.routers import (
     health_router,
     agents_router,
@@ -21,6 +23,8 @@ from backend.routers import (
     research_router,
     scripts_router,
     voice_router,
+    video_router,
+    monetization_router,
 )
 
 
@@ -37,6 +41,7 @@ async def lifespan(app: FastAPI):
         try:
             policy_service.seed_official_sources(db)
             research_service.seed_defaults(db)
+            recover_interrupted_assessments(db)
         finally:
             db.close()
     except Exception as exc:
@@ -45,12 +50,13 @@ async def lifespan(app: FastAPI):
     yield
     
     logger.info("Shutting down %s...", settings.APP_NAME)
+    monetization_worker_queue.shutdown(wait=False)
 
 
 app = FastAPI(
     title=settings.APP_NAME,
     description="AI-powered automation platform for football short-form video creation (Shorts, Reels, TikTok).",
-    version="0.5.0",
+    version="0.6.0",
     docs_url="/docs",
     redoc_url="/redoc",
     lifespan=lifespan
@@ -88,6 +94,8 @@ app.include_router(policy_router)
 app.include_router(research_router)
 app.include_router(scripts_router)
 app.include_router(voice_router)
+app.include_router(video_router)
+app.include_router(monetization_router)
 
 
 @app.get("/", tags=["Root"])
@@ -101,5 +109,7 @@ async def root():
         "policy_status": "/api/v1/policy/status",
         "research_topics": "/api/v1/research/topics",
         "scripts": "/api/v1/scripts",
-        "voice": "/api/v1/voice/assets"
+        "voice": "/api/v1/voice/assets",
+        "video": "/api/v1/video/projects",
+        "monetization": "/api/v1/monetization/assessments"
     })
