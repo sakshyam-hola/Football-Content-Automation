@@ -2,7 +2,7 @@
 Pydantic schemas for Content Items & Research Topics.
 """
 from datetime import datetime
-from typing import Optional, List
+from typing import Optional, List, Dict, Any, Union
 from pydantic import BaseModel, Field, ConfigDict
 
 
@@ -12,7 +12,7 @@ class TopicCreate(BaseModel):
     category: Optional[str] = "Tactics / Analysis"
     trend_score: Optional[float] = 7.5
     summary: Optional[str] = None
-    sources: Optional[List[str]] = Field(default_factory=list)
+    sources: Optional[List[Union[str, Dict[str, Any]]]] = Field(default_factory=list)
 
 
 class TopicResponse(TopicCreate):

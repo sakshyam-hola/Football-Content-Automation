@@ -5,6 +5,7 @@ from enum import Enum
 from sqlalchemy import Column, String, Text, Integer, Float, JSON
 from backend.database import Base
 from backend.models.base import TimestampMixin
+from backend.models.research import ResearchTopic, ResearchSource, ResearchCategoryConfig
 
 
 class PlatformType(str, Enum):
@@ -23,18 +24,6 @@ class ContentStatus(str, Enum):
     READY_TO_PUBLISH = "ready_to_publish"
     PUBLISHED = "published"
     ARCHIVED = "archived"
-
-
-class ResearchTopic(Base, TimestampMixin):
-    __tablename__ = "research_topics"
-
-    title = Column(String(255), nullable=False)
-    competition = Column(String(100), default="General Football")  # e.g., Champions League, Premier League
-    category = Column(String(100), default="Tactics / Analysis")   # Transfer, Rivalry, Historic, Tactical
-    trend_score = Column(Float, default=7.5)                       # 1.0 to 10.0
-    summary = Column(Text, nullable=True)
-    sources = Column(JSON, default=list)                           # List of URLs or source names
-    is_used = Column(Integer, default=0)                           # 0: unused, 1: converted to script
 
 
 class ContentItem(Base, TimestampMixin):

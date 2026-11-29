@@ -15,6 +15,18 @@ from backend.schemas.policy import (
     PolicyCollectResponse,
     PolicyStatusResponse,
 )
+from backend.schemas.research import (
+    CategoryConfigResponse,
+    CategoryToggleRequest,
+    ResearchSourceResponse,
+    ResearchSourceCreate,
+    ResearchSourceToggle,
+    ResearchTopicResponse,
+    TopicApprovalRequest,
+    TopicDiscoverRequest,
+    TopicDiscoverResponse,
+    RegenerateAnglesResponse,
+)
 
 __all__ = [
     "HealthResponse",
@@ -37,4 +49,14 @@ __all__ = [
     "PolicyCollectRequest",
     "PolicyCollectResponse",
     "PolicyStatusResponse",
+    "CategoryConfigResponse",
+    "CategoryToggleRequest",
+    "ResearchSourceResponse",
+    "ResearchSourceCreate",
+    "ResearchSourceToggle",
+    "ResearchTopicResponse",
+    "TopicApprovalRequest",
+    "TopicDiscoverRequest",
+    "TopicDiscoverResponse",
+    "RegenerateAnglesResponse",
 ]

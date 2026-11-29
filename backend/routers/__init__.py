@@ -6,6 +6,7 @@ from backend.routers.agents import router as agents_router
 from backend.routers.content import router as content_router
 from backend.routers.settings import router as settings_router
 from backend.routers.policy import router as policy_router
+from backend.routers.research import router as research_router
 
 __all__ = [
     "health_router",
@@ -13,4 +14,5 @@ __all__ = [
     "content_router",
     "settings_router",
     "policy_router",
+    "research_router",
 ]

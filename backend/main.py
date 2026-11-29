@@ -11,12 +11,14 @@ from backend.config import settings
 from backend.logging_config import logger
 from backend.database import init_db, SessionLocal
 from backend.services.policy_service import policy_service
+from backend.services.research_service import research_service
 from backend.routers import (
     health_router,
     agents_router,
     content_router,
     settings_router,
     policy_router,
+    research_router,
 )
 
 
@@ -28,10 +30,11 @@ async def lifespan(app: FastAPI):
         init_db()
         logger.info("Database initialized successfully.")
         
-        # Seed official policy sources registry on startup
+        # Seed official policy sources and research registry on startup
         db = SessionLocal()
         try:
             policy_service.seed_official_sources(db)
+            research_service.seed_defaults(db)
         finally:
             db.close()
     except Exception as exc:
@@ -45,7 +48,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(
     title=settings.APP_NAME,
     description="AI-powered automation platform for football short-form video creation (Shorts, Reels, TikTok).",
-    version="0.2.0",
+    version="0.3.0",
     docs_url="/docs",
     redoc_url="/redoc",
     lifespan=lifespan
@@ -80,6 +83,7 @@ app.include_router(agents_router)
 app.include_router(content_router)
 app.include_router(settings_router)
 app.include_router(policy_router)
+app.include_router(research_router)
 
 
 @app.get("/", tags=["Root"])
@@ -90,5 +94,6 @@ async def root():
         "status": "online",
         "documentation": "/docs",
         "health_check": "/api/v1/health",
-        "policy_status": "/api/v1/policy/status"
+        "policy_status": "/api/v1/policy/status",
+        "research_topics": "/api/v1/research/topics"
     })

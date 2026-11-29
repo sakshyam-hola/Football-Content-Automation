@@ -3,7 +3,6 @@ Models module exports.
 """
 from backend.models.base import Base, TimestampMixin
 from backend.models.content import (
-    ResearchTopic,
     ContentItem,
     VideoJob,
     PlatformType,
@@ -16,11 +15,18 @@ from backend.models.policy import (
     PolicyChange,
     PolicyRule,
 )
+from backend.models.research import (
+    ResearchTopic,
+    ResearchSource,
+    ResearchCategoryConfig,
+)
 
 __all__ = [
     "Base",
     "TimestampMixin",
     "ResearchTopic",
+    "ResearchSource",
+    "ResearchCategoryConfig",
     "ContentItem",
     "VideoJob",
     "PlatformType",
