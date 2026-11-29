@@ -21,19 +21,19 @@ flowchart TD
     subgraph Backend["FastAPI Backend (Port 8000)"]
         API["FastAPI REST Endpoints (/api/v1)"]
         DB[(SQLite DB: footyflow.db)]
-        Services["Services Layer: Ollama & FFmpeg"]
+        Services["Services: Crawler, Diff Engine, Interpreter, FFmpeg, Ollama"]
     end
 
-    subgraph Agents["Modular Agent Roster (Phase 1 Scaffolding)"]
-        A1["1. Football Research Agent"]
-        A2["2. Script Generation Agent"]
-        A3["3. Voice Generation Agent"]
-        A4["4. Visual Generation Agent"]
-        A5["5. Video Production Agent"]
-        A6["6. Monetization Guardian"]
-        A7["7. Policy Intelligence Agent"]
-        A8["8. Publishing Agent"]
-        A9["9. Analytics Agent"]
+    subgraph Agents["Modular Agent Roster"]
+        A1["1. Football Research Agent (Placeholder)"]
+        A2["2. Script Generation Agent (Placeholder)"]
+        A3["3. Voice Generation Agent (Placeholder)"]
+        A4["4. Visual Generation Agent (Placeholder)"]
+        A5["5. Video Production Agent (Placeholder)"]
+        A6["6. Monetization Guardian (Placeholder)"]
+        A7["7. Policy Intelligence Agent (OPERATIONAL - Phase 2)"]
+        A8["8. Publishing Agent (Placeholder)"]
+        A9["9. Analytics Agent (Placeholder)"]
     end
 
     Dashboard <--> API
@@ -48,218 +48,170 @@ flowchart TD
 
 ```text
 Football content automation/
-├── .env                          # Local environment variables (created from .env.example)
-├── .env.example                  # Environment configuration template
-├── .gitignore                    # Git ignore rules for Python, SQLite, temp files
-├── README.md                     # Installation, startup, and architecture guide
-├── requirements.txt              # Production and development dependencies
-├── run_backend.py                # Single-command launcher for FastAPI backend
-├── run_dashboard.py              # Single-command launcher for Streamlit dashboard
+├── .env                              # Active local environment variables
+├── .env.example                      # Documented configuration template
+├── .gitignore                        # Git ignore rules (DB, temp media, logs, cache)
+├── README.md                         # Architecture, installation, and usage guide
+├── requirements.txt                  # Production dependencies
+├── run_backend.py                    # Windows launcher for FastAPI backend
+├── run_dashboard.py                  # Windows launcher for Streamlit dashboard
 │
-├── backend/                      # Core FastAPI Application
+├── backend/                          # Core FastAPI Application
 │   ├── __init__.py
-│   ├── config.py                 # Pydantic Settings & environment loader
-│   ├── database.py               # SQLite engine, sessionmaker, and schema init
-│   ├── logging_config.py         # Unified system logger
-│   ├── main.py                   # FastAPI app entrypoint, CORS, and lifespans
+│   ├── config.py                     # Pydantic Settings & environment loader
+│   ├── database.py                   # SQLite engine, sessionmaker, and schema init
+│   ├── logging_config.py             # Unified system logger
+│   ├── main.py                       # FastAPI app entrypoint, CORS, and lifespans
 │   │
-│   ├── models/                   # SQLAlchemy 2.0 Database Models
+│   ├── models/                       # SQLAlchemy 2.0 Database Models
 │   │   ├── __init__.py
-│   │   ├── base.py               # Declarative Base & TimestampMixin
-│   │   ├── content.py            # ResearchTopic, ContentItem, VideoJob models
-│   │   └── system.py             # AgentExecutionRecord, SystemLog models
+│   │   ├── base.py                   # Declarative Base & TimestampMixin
+│   │   ├── content.py                # ResearchTopic, ContentItem, VideoJob
+│   │   ├── policy.py                 # PolicySource, PolicySnapshot, PolicyChange, PolicyRule
+│   │   └── system.py                 # AgentExecutionRecord, SystemLog
 │   │
-│   ├── schemas/                  # Pydantic V2 Request & Response Schemas
+│   ├── schemas/                      # Pydantic V2 Request & Response Schemas
 │   │   ├── __init__.py
-│   │   ├── agent.py              # AgentMetadata, AgentRunRequest, AgentRunResponse
-│   │   ├── content.py            # TopicCreate, ContentItemCreate schemas
-│   │   └── health.py             # HealthResponse, SystemInfoResponse schemas
+│   │   ├── agent.py                  # AgentMetadata, AgentRunRequest, AgentRunResponse
+│   │   ├── content.py                # TopicCreate, ContentItemCreate schemas
+│   │   ├── health.py                 # HealthResponse, SystemInfoResponse schemas
+│   │   └── policy.py                 # PolicySourceResponse, PolicyRuleResponse, PolicyChangeResponse
 │   │
-│   ├── agents/                   # Modular Agent System (Scaffolded Placeholders)
-│   │   ├── __init__.py           # Central AGENT_REGISTRY & lookup helpers
-│   │   ├── base_agent.py         # Abstract BaseAgent class & AgentStatus enum
-│   │   ├── research_agent.py     # Football Research Agent
-│   │   ├── script_agent.py       # Script Generation Agent
-│   │   ├── voice_agent.py        # Voice Generation Agent
-│   │   ├── visual_agent.py       # Visual Generation Agent
-│   │   ├── video_agent.py        # Video Production Agent (FFmpeg ready)
-│   │   ├── monetization_agent.py # Monetization Guardian
-│   │   ├── policy_agent.py       # Policy Intelligence Agent
-│   │   ├── publishing_agent.py   # Publishing Agent (n8n ready)
-│   │   └── analytics_agent.py    # Analytics Agent
+│   ├── agents/                       # Specialized Agent Implementations
+│   │   ├── __init__.py               # Central AGENT_REGISTRY & lookup helpers
+│   │   ├── base_agent.py             # Abstract BaseAgent class & AgentStatus enum
+│   │   ├── policy_agent.py           # Policy Intelligence Agent (ACTIVE - Phase 2)
+│   │   ├── research_agent.py         # Football Research Agent (Placeholder)
+│   │   ├── script_agent.py           # Script Generation Agent (Placeholder)
+│   │   ├── voice_agent.py            # Voice Generation Agent (Placeholder)
+│   │   ├── visual_agent.py           # Visual Generation Agent (Placeholder)
+│   │   ├── video_agent.py            # Video Production Agent (Placeholder)
+│   │   ├── monetization_agent.py     # Monetization Guardian (Placeholder)
+│   │   ├── publishing_agent.py       # Publishing Agent (Placeholder)
+│   │   └── analytics_agent.py        # Analytics Agent (Placeholder)
 │   │
-│   ├── routers/                  # FastAPI Route Handlers
+│   ├── routers/                      # FastAPI Route Handlers
 │   │   ├── __init__.py
-│   │   ├── health.py             # /api/v1/health & /api/v1/system/info
-│   │   ├── agents.py             # /api/v1/agents, details, and execution triggers
-│   │   ├── content.py            # /api/v1/content/topics & content items
-│   │   └── settings.py           # /api/v1/settings
+│   │   ├── health.py                 # /api/v1/health & /api/v1/system/info
+│   │   ├── agents.py                 # /api/v1/agents endpoints
+│   │   ├── content.py                # /api/v1/content/topics & content items
+│   │   ├── policy.py                 # /api/v1/policy/* endpoints (Phase 2)
+│   │   └── settings.py               # /api/v1/settings
 │   │
-│   └── services/                 # External Integration Wrappers
+│   └── services/                     # External Integration & Domain Services
 │       ├── __init__.py
-│       ├── ffmpeg_service.py     # FFmpeg availability detector
-│       └── ollama_service.py     # Local Ollama connection & model inspector
+│       ├── ffmpeg_service.py         # FFmpeg binary detector
+│       ├── ollama_service.py         # Local Ollama connection & model inspector
+│       ├── policy_registry.py        # Authoritative official platform policy URLs
+│       ├── policy_crawler.py         # HTML text extractor with error & retry guards
+│       ├── policy_diff.py            # Diff analyzer with critical keyword scoring
+│       ├── policy_interpreter.py     # Ollama AI + heuristic creator rule extractor
+│       ├── policy_scheduler.py       # Async concurrency lock for crawl jobs
+│       └── policy_service.py         # Policy database orchestrator
 │
-├── dashboard/                    # Streamlit Football-Themed Dashboard
+├── dashboard/                        # Modern Streamlit Football-Themed UI
 │   ├── __init__.py
-│   ├── app.py                    # Main dashboard application & navigation router
-│   ├── styles.py                 # Dark pitch theme CSS with neon green accents
-│   ├── components.py             # Reusable UI widgets & API client
-│   └── pages/                    # 9 Navigation Sections
+│   ├── app.py                        # Streamlit main entrypoint & navigation router
+│   ├── styles.py                     # Pitch-dark CSS (#0A0E14) with neon green (#00FF87)
+│   ├── components.py                 # Reusable UI widgets & API client
+│   └── pages/                        # 9 Navigation Sections
 │       ├── __init__.py
-│       ├── overview.py           # Command Center KPI & agent pipeline view
-│       ├── research.py           # Football Research Agent queue & topic creator
-│       ├── content_studio.py     # Script Studio, 3s hook optimizer & voice setup
-│       ├── video_production.py   # FFmpeg vertical 9:16 video render queue
-│       ├── monetization.py       # Fair use validator & copyright protection
-│       ├── policy.py             # Shorts, Reels, TikTok algorithm guidelines
-│       ├── publishing.py         # Scheduling queue & n8n webhook connection
-│       ├── analytics.py          # Retention curves & format benchmarks
-│       └── settings.py           # Subsystem health & SQLite inspector
+│       ├── overview.py               # Command Center & agent pipeline overview
+│       ├── policy.py                 # Policy Intelligence (PHASE 2 OPERATIONAL UI)
+│       ├── research.py               # Football Research Agent queue
+│       ├── content_studio.py         # Script Studio & voice setup
+│       ├── video_production.py       # 9:16 vertical render preview & queue
+│       ├── monetization.py           # Fair use checklist & copyright rules
+│       ├── publishing.py             # Scheduling queue & n8n webhook setup
+│       ├── analytics.py              # Retention curves & format benchmarks
+│       └── settings.py               # Subsystem health & SQLite inspector
 │
-├── data/                         # Local database storage
+├── data/                             # SQLite persistence directory
 │   ├── .gitkeep
-│   └── footyflow.db              # SQLite database (auto-generated)
+│   └── footyflow.db                  # Local SQLite database
 │
-└── tests/                        # Automated Pytest Suite
+└── tests/                            # Automated Pytest Suite (22 Unit Tests)
     ├── __init__.py
-    ├── conftest.py               # Test database fixtures
-    ├── test_agents.py            # Agent registry & placeholder execution tests
-    └── test_health.py            # Health endpoint & SQLite connectivity tests
+    ├── conftest.py                   # Automatic test database fixture
+    ├── test_agents.py                # Agent registry tests
+    ├── test_database.py              # SQLite CRUD & model tests
+    ├── test_health.py                # Health endpoint tests
+    └── test_policy.py                # Phase 2 Policy Intelligence unit tests
 ```
 
 ---
 
-## ⚙️ Technology Stack
+## 🛡️ Phase 2: Policy Intelligence Module
 
-| Component | Technology | Description |
-| :--- | :--- | :--- |
-| **Backend** | Python 3.10+ / FastAPI | High-performance asynchronous REST API |
-| **Frontend** | Streamlit | Modern dark football-themed UI with `#00FF87` accents |
-| **Database** | SQLite + SQLAlchemy 2.0 | Zero-setup, robust embedded local storage |
-| **AI Integration** | Ollama / Local Models | Open-source local LLM inference (Llama 3.2 default) |
-| **Video Engine** | FFmpeg | 9:16 vertical video stitching, audio sync, captions |
-| **Automation** | Python & n8n | Scalable workflow orchestration |
-| **Config** | python-dotenv + Pydantic | Environment-based configuration |
+The **Policy Intelligence** module continuously monitors official content and monetization policies across YouTube, Instagram, and TikTok to ensure all generated football videos remain eligible for monetization and protected from copyright strikes.
 
----
+### 1. Centralized Official Policy Source Registry
+Strictly authoritative platform domains are monitored:
 
-## 🚀 Windows 11 Installation & Startup Guide
+- **YouTube**:
+  - `https://support.google.com/youtube/answer/1311392` — YouTube Partner Program Overview & Eligibility
+  - `https://support.google.com/youtube/answer/6162278` — Reused & Repetitious Content Policy
+  - `https://support.google.com/youtube/answer/2801973` — Copyright & Fair Use Guidelines
+  - `https://support.google.com/youtube/answer/14328491` — Altered or Synthetic Content Disclosures
+- **Instagram / Meta**:
+  - `https://transparency.meta.com/policies/monetization-content/` — Content Monetization Policies
+  - `https://transparency.meta.com/policies/partner-monetization-policies/` — Partner Monetization Policies
+  - `https://transparency.meta.com/policies/community-standards/` — Community Standards
+- **TikTok**:
+  - `https://support.tiktok.com/en/business-and-creator/creator-rewards-program` — Creator Rewards Program
+  - `https://www.tiktok.com/community-guidelines/` — Community Guidelines
+  - `https://www.tiktok.com/legal/page/global/copyright-policy/en` — Global Copyright Policy
 
-Follow these step-by-step instructions in Windows PowerShell or Command Prompt.
+### 2. Policy Collection & Deduplication Engine
+- **Polite Crawler**: Custom User-Agent (`FootyFlowAI-PolicyBot/1.0`), reasonable timeouts (12s), retry limits, and non-aggressive pacing.
+- **Access Resilience**: Never attempts to bypass CAPTCHAs or platform rate limits; marks restricted URLs as `unavailable` rather than assuming deletion.
+- **Cryptographic Deduplication**: Computes SHA-256 hash of cleaned text. Identical hashes do not create redundant database rows.
 
-### 1. Prerequisites Check
-Ensure you have **Python 3.10+** and **FFmpeg** installed on your Windows machine:
-```powershell
-python --version
-ffmpeg -version
-```
-*(Optional for AI generation)* Install and start [Ollama](https://ollama.ai) for local LLM inference:
-```powershell
-ollama run llama3.2:latest
-```
+### 3. Change Detection & Diff Analysis
+- **Semantic Diffing**: Evaluates added, modified, and removed paragraph sections.
+- **Importance Scoring**: Categorizes updates into `Critical`, `High`, `Medium`, and `Low` based on domain keywords (e.g., strikes, demonetization, synthetic AI, reused content).
+- **Ambiguity Guard**: Removals are automatically flagged as `flagged_for_manual_review` so an auditor can confirm policy status.
 
----
+### 4. AI Policy Interpreter with Heuristic Fallback
+- **Ollama AI Integration**: Automatically transforms raw policy text into structured creator rules when Ollama is online.
+- **Offline Fallback**: Seamlessly falls back to domain-tailored heuristic rules if Ollama is unavailable, guaranteeing zero downtime.
+- **Traceability**: Every rule specifies:
+  - `rule_description`: Core requirement.
+  - `avoid_guidance`: Clear list of what creators MUST AVOID.
+  - `do_guidance`: Clear list of what creators MUST DO.
+  - `source_url`: Verifiable link to the official documentation.
+  - `confidence_level` & `human_verification_status`.
 
-### 2. Navigate to Project Directory
-```powershell
-cd "c:\Users\timsi\Downloads\Football content automation"
-```
-
----
-
-### 3. Create & Activate Virtual Environment (Recommended)
-```powershell
-python -m venv venv
-.\venv\Scripts\Activate.ps1
-```
-*(If script execution is disabled on PowerShell, run `Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser`)*
-
----
-
-### 4. Install Dependencies
-```powershell
-pip install -r requirements.txt
-```
-
----
-
-### 5. Configure Environment
-Copy the example environment file if `.env` does not already exist:
-```powershell
-Copy-Item .env.example .env
-```
-Default configuration values:
-- `API_HOST`: `127.0.0.1`
-- `API_PORT`: `8000`
-- `DASHBOARD_PORT`: `8501`
-- `DATABASE_URL`: `sqlite:///./data/footyflow.db`
-- `OLLAMA_BASE_URL`: `http://localhost:11434`
+### 5. Policy REST API Endpoints
+- `GET /api/v1/policy/status`: System currency check, snapshot counts, unreviewed diffs, and outdated data alerts.
+- `GET /api/v1/policy/sources`: Official source registry with platform filters (`?platform=youtube`).
+- `POST /api/v1/policy/collect`: Triggers asynchronous collection with concurrency locking.
+- `GET /api/v1/policy/snapshots`: Historical policy text snapshots.
+- `GET /api/v1/policy/changes`: Detected diffs with importance levels.
+- `PATCH /api/v1/policy/changes/{id}/review`: Human review verification endpoint.
+- `GET /api/v1/policy/rules`: Creator rules library with keyword search and category filters.
+- `PATCH /api/v1/policy/rules/{id}/verify`: Human rule verification toggle (`verified`, `rejected`, `unreviewed`).
 
 ---
 
-### 6. Run the Test Suite
-Verify that the database connection, API health checks, and all 9 agents are working:
+## 🚀 Windows 11 Startup Commands
+
+### 1. Run Automated Test Suite (22 Tests)
 ```powershell
 python -m pytest tests/
 ```
 
----
-
-### 7. Start the Application
-
-You run the backend and the dashboard in two separate terminal windows:
-
-#### Terminal 1 — Start the FastAPI Backend:
+### 2. Start Backend API
 ```powershell
 python run_backend.py
 ```
-*Or using uvicorn directly:*
-```powershell
-uvicorn backend.main:app --host 127.0.0.1 --port 8000 --reload
-```
-- API Base URL: `http://127.0.0.1:8000`
-- Interactive Swagger Docs: `http://127.0.0.1:8000/docs`
-- Health Endpoint: `http://127.0.0.1:8000/api/v1/health`
+- API Endpoint: `http://127.0.0.1:8000`
+- Swagger Documentation: `http://127.0.0.1:8000/docs`
+- Policy Status Endpoint: `http://127.0.0.1:8000/api/v1/policy/status`
 
-#### Terminal 2 — Start the Streamlit Dashboard:
+### 3. Start Streamlit Control Room
 ```powershell
 python run_dashboard.py
 ```
-*Or using streamlit directly:*
-```powershell
-streamlit run dashboard/app.py
-```
-- Streamlit Dashboard: `http://localhost:8501`
-
----
-
-## 🤖 The 9 Main Application Modules
-
-1. **Football Research Agent**: Scouts trending matches, transfer stories, and tactical data.
-2. **Script Generation Agent**: Writes high-retention 30-60 second scripts with 3-second curiosity hooks.
-3. **Voice Generation Agent**: Converts scripts into high-energy matchday commentary.
-4. **Visual Generation Agent**: Prepares tactical pitch boards, stat radars, and visuals.
-5. **Video Production Agent**: Orchestrates FFmpeg for 9:16 vertical rendering and dynamic captions.
-6. **Monetization Guardian**: Scans for copyright risks, broadcast clip limits, and fair use compliance.
-7. **Policy Intelligence Agent**: Keeps track of YouTube Shorts, Instagram Reels, and TikTok rules.
-8. **Publishing Agent**: Manages multi-platform scheduling queues and n8n webhook triggers.
-9. **Analytics Agent**: Evaluates 3-second hook drop-off, average retention rates, and virality.
-
----
-
-## 🛡️ Monetization & Compliance Rules Enforced
-
-- **Broadcast Footage Limit**: Recommends keeping unedited television match clips under 3.5 seconds.
-- **Continuous Commentary**: Ensures original audio commentary dominates the mix to satisfy Fair Use and YouTube Reused Content policies.
-- **Commercial Audio Shield**: Rejects copyrighted chart tracks in favor of original audio or platform-native audio libraries.
-- **Transformative Pacing**: Incorporates graphical overlays (tactical diagrams, stats cards) to transform source footage.
-
----
-
-## 🔮 Next Development Phases
-
-- **Phase 2**: Live Football Research (RSS/Scraping) & LLM Prompting Pipeline.
-- **Phase 3**: Local Audio TTS synthesis & FFmpeg 9:16 vertical video stitching engine.
-- **Phase 4**: Automated Content ID & Monetization Guardian scanner.
-- **Phase 5**: Publishing adapters & n8n webhook automation.
+- Open browser at `http://localhost:8501`
+- Navigate to **Policy Intelligence** in the sidebar to review live rules, inspect diffs, and trigger collections.

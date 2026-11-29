@@ -10,6 +10,12 @@ from backend.models.content import (
     ContentStatus,
 )
 from backend.models.system import AgentExecutionRecord, SystemLog
+from backend.models.policy import (
+    PolicySource,
+    PolicySnapshot,
+    PolicyChange,
+    PolicyRule,
+)
 
 __all__ = [
     "Base",
@@ -21,4 +27,8 @@ __all__ = [
     "ContentStatus",
     "AgentExecutionRecord",
     "SystemLog",
+    "PolicySource",
+    "PolicySnapshot",
+    "PolicyChange",
+    "PolicyRule",
 ]
