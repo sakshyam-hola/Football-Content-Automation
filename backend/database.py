@@ -13,12 +13,7 @@ logger = logging.getLogger("FootyFlow.Database")
 
 connect_args = {"check_same_thread": False} if settings.resolved_database_url.startswith("sqlite") else {}
 
-engine = create_engine(
-    settings.resolved_database_url,
-    connect_args=connect_args,
-    echo=False,
-    pool_pre_ping=True,
-)
+engine = create_engine(settings.resolved_database_url, connect_args=connect_args, echo=False, pool_pre_ping=True)
 
 
 @event.listens_for(engine, "connect")
@@ -71,7 +66,6 @@ def _migrate_columns(target_engine=engine):
                 ("approval_status", "VARCHAR(50) DEFAULT 'pending'"),
                 ("approval_notes", "TEXT"),
             ]
-
             with target_engine.begin() as conn:
                 for col_name, col_def in new_cols:
                     if col_name not in existing_cols:
@@ -83,10 +77,7 @@ def _migrate_columns(target_engine=engine):
 
 def _table_sql(target_engine, table_name: str):
     with target_engine.connect() as conn:
-        row = conn.execute(
-            text("SELECT sql FROM sqlite_master WHERE type='table' AND name=:name"),
-            {"name": table_name},
-        ).first()
+        row = conn.execute(text("SELECT sql FROM sqlite_master WHERE type='table' AND name=:name"), {"name": table_name}).first()
     return (row[0] if row and row[0] else "").lower()
 
 
@@ -94,15 +85,10 @@ def _publishing_job_table_needs_rebuild(target_engine) -> bool:
     inspector = inspect(target_engine)
     if "publishing_jobs" not in inspector.get_table_names():
         return False
-
     columns = {c["name"] for c in inspector.get_columns("publishing_jobs")}
-    required_columns = {
-        "attempt_count", "max_attempts", "next_attempt_at", "last_attempt_at",
-        "worker_id", "lease_expires_at", "safe_error_summary",
-    }
+    required_columns = {"attempt_count", "max_attempts", "next_attempt_at", "last_attempt_at", "worker_id", "lease_expires_at", "safe_error_summary"}
     if not required_columns.issubset(columns):
         return True
-
     sql = _table_sql(target_engine, "publishing_jobs")
     required_tokens = (
         "ck_publishing_jobs_attempt_count_nonnegative",
@@ -120,15 +106,10 @@ def _platform_publication_table_needs_rebuild(target_engine) -> bool:
     inspector = inspect(target_engine)
     if "platform_publications" not in inspector.get_table_names():
         return False
-
     columns = {c["name"] for c in inspector.get_columns("platform_publications")}
-    required_columns = {
-        "attempt_count", "max_attempts", "next_attempt_at",
-        "last_attempt_at", "safe_error_summary",
-    }
+    required_columns = {"attempt_count", "max_attempts", "next_attempt_at", "last_attempt_at", "safe_error_summary"}
     if not required_columns.issubset(columns):
         return True
-
     sql = _table_sql(target_engine, "platform_publications")
     required_tokens = (
         "ck_platform_publications_attempt_count_nonnegative",
@@ -148,7 +129,6 @@ def _column_expression(columns, name: str, fallback: str) -> str:
 def _rebuild_publishing_jobs(target_engine) -> None:
     inspector = inspect(target_engine)
     columns = {c["name"] for c in inspector.get_columns("publishing_jobs")}
-
     id_expr = _column_expression(columns, "id", "NULL")
     video_project_expr = _column_expression(columns, "video_project_id", "NULL")
     requested_by_expr = _column_expression(columns, "requested_by", "'legacy-editor'")
@@ -166,22 +146,10 @@ def _rebuild_publishing_jobs(target_engine) -> None:
     created_expr = _column_expression(columns, "created_at", "CURRENT_TIMESTAMP")
     updated_expr = _column_expression(columns, "updated_at", "CURRENT_TIMESTAMP")
 
-    max_expr = (
-        "CASE WHEN " + _column_expression(columns, "max_attempts", "NULL")
-        + " IS NULL OR CAST(" + _column_expression(columns, "max_attempts", "NULL")
-        + " AS INTEGER) < 1 THEN 3 ELSE CAST(" + _column_expression(columns, "max_attempts", "NULL")
-        + " AS INTEGER) END"
-    )
-    attempt_expr = (
-        "CASE WHEN " + _column_expression(columns, "attempt_count", "NULL")
-        + " IS NULL OR CAST(" + _column_expression(columns, "attempt_count", "NULL")
-        + " AS INTEGER) < 0 THEN 0 ELSE CASE WHEN CAST(" + _column_expression(columns, "attempt_count", "NULL")
-        + " AS INTEGER) > (" + max_expr + ") THEN (" + max_expr
-        + ") ELSE CAST(" + _column_expression(columns, "attempt_count", "NULL")
-        + " AS INTEGER) END END"
-    )
+    max_expr = "CASE WHEN " + _column_expression(columns, "max_attempts", "NULL") + " IS NULL OR CAST(" + _column_expression(columns, "max_attempts", "NULL") + " AS INTEGER) < 1 THEN 3 ELSE CAST(" + _column_expression(columns, "max_attempts", "NULL") + " AS INTEGER) END"
+    attempt_expr = "CASE WHEN " + _column_expression(columns, "attempt_count", "NULL") + " IS NULL OR CAST(" + _column_expression(columns, "attempt_count", "NULL") + " AS INTEGER) < 0 THEN 0 ELSE CASE WHEN CAST(" + _column_expression(columns, "attempt_count", "NULL") + " AS INTEGER) > (" + max_expr + ") THEN (" + max_expr + ") ELSE CAST(" + _column_expression(columns, "attempt_count", "NULL") + " AS INTEGER) END END"
 
-    if not target_engine.url.database or not str(target_engine.url).startswith("sqlite"):
+    if not str(target_engine.url).startswith("sqlite"):
         return
 
     with target_engine.connect() as conn:
@@ -218,8 +186,7 @@ def _rebuild_publishing_jobs(target_engine) -> None:
                     CONSTRAINT ck_publishing_jobs_lease_consistency CHECK ((worker_id IS NULL AND lease_expires_at IS NULL) OR (worker_id IS NOT NULL AND lease_expires_at IS NOT NULL))
                 )
             """)
-            conn.execute(text(
-                f"""
+            conn.execute(text(f"""
                 INSERT INTO publishing_jobs_stage3a (
                     id, video_project_id, requested_by, execution_status,
                     scheduled_at, started_at, completed_at, error_message,
@@ -236,8 +203,7 @@ def _rebuild_publishing_jobs(target_engine) -> None:
                     CASE WHEN {worker_expr} IS NOT NULL AND {lease_expr} IS NOT NULL THEN {lease_expr} ELSE NULL END,
                     {idempotency_expr}, {created_expr}, {updated_expr}
                 FROM publishing_jobs
-                """
-            ))
+            """))
             conn.exec_driver_sql("DROP TABLE publishing_jobs")
             conn.exec_driver_sql("ALTER TABLE publishing_jobs_stage3a RENAME TO publishing_jobs")
             trans.commit()
@@ -251,22 +217,8 @@ def _rebuild_publishing_jobs(target_engine) -> None:
 def _rebuild_platform_publications(target_engine) -> None:
     inspector = inspect(target_engine)
     columns = {c["name"] for c in inspector.get_columns("platform_publications")}
-
-    max_expr = (
-        "CASE WHEN " + _column_expression(columns, "max_attempts", "NULL")
-        + " IS NULL OR CAST(" + _column_expression(columns, "max_attempts", "NULL")
-        + " AS INTEGER) < 1 THEN 3 ELSE CAST(" + _column_expression(columns, "max_attempts", "NULL")
-        + " AS INTEGER) END"
-    )
-    attempt_expr = (
-        "CASE WHEN " + _column_expression(columns, "attempt_count", "NULL")
-        + " IS NULL OR CAST(" + _column_expression(columns, "attempt_count", "NULL")
-        + " AS INTEGER) < 0 THEN 0 ELSE CASE WHEN CAST(" + _column_expression(columns, "attempt_count", "NULL")
-        + " AS INTEGER) > (" + max_expr + ") THEN (" + max_expr
-        + ") ELSE CAST(" + _column_expression(columns, "attempt_count", "NULL")
-        + " AS INTEGER) END END"
-    )
-
+    max_expr = "CASE WHEN " + _column_expression(columns, "max_attempts", "NULL") + " IS NULL OR CAST(" + _column_expression(columns, "max_attempts", "NULL") + " AS INTEGER) < 1 THEN 3 ELSE CAST(" + _column_expression(columns, "max_attempts", "NULL") + " AS INTEGER) END"
+    attempt_expr = "CASE WHEN " + _column_expression(columns, "attempt_count", "NULL") + " IS NULL OR CAST(" + _column_expression(columns, "attempt_count", "NULL") + " AS INTEGER) < 0 THEN 0 ELSE CASE WHEN CAST(" + _column_expression(columns, "attempt_count", "NULL") + " AS INTEGER) > (" + max_expr + ") THEN (" + max_expr + ") ELSE CAST(" + _column_expression(columns, "attempt_count", "NULL") + " AS INTEGER) END END"
     expressions = {
         "id": _column_expression(columns, "id", "NULL"),
         "job": _column_expression(columns, "publishing_job_id", "NULL"),
@@ -284,7 +236,7 @@ def _rebuild_platform_publications(target_engine) -> None:
         "updated": _column_expression(columns, "updated_at", "CURRENT_TIMESTAMP"),
     }
 
-    if not target_engine.url.database or not str(target_engine.url).startswith("sqlite"):
+    if not str(target_engine.url).startswith("sqlite"):
         return
 
     with target_engine.connect() as conn:
@@ -318,8 +270,7 @@ def _rebuild_platform_publications(target_engine) -> None:
                     CONSTRAINT ck_platform_publications_status CHECK (publication_status IN ('pending', 'uploading', 'processing', 'published', 'failed'))
                 )
             """)
-            conn.execute(text(
-                f"""
+            conn.execute(text(f"""
                 INSERT INTO platform_publications_stage3a (
                     id, publishing_job_id, social_account_id, platform,
                     platform_post_id, published_url, publication_status,
@@ -334,8 +285,7 @@ def _rebuild_platform_publications(target_engine) -> None:
                     {attempt_expr}, {max_expr}, {expressions['next_attempt']}, {expressions['last_attempt']},
                     {expressions['safe_error']}, {expressions['created']}, {expressions['updated']}
                 FROM platform_publications
-                """
-            ))
+            """))
             conn.exec_driver_sql("DROP TABLE platform_publications")
             conn.exec_driver_sql("ALTER TABLE platform_publications_stage3a RENAME TO platform_publications")
             trans.commit()
@@ -349,63 +299,41 @@ def _rebuild_platform_publications(target_engine) -> None:
 def _ensure_publishing_indexes(target_engine) -> None:
     inspector = inspect(target_engine)
     table_names = set(inspector.get_table_names())
-
     with target_engine.begin() as conn:
         if "publishing_jobs" in table_names:
-            for index_name in (
-                "ix_publishing_jobs_claim",
-                "ix_publishing_jobs_lease_expires_at",
-            ):
+            for index_name in ("ix_publishing_jobs_claim", "ix_publishing_jobs_lease_expires_at"):
                 conn.execute(text(f"DROP INDEX IF EXISTS {index_name}"))
-            conn.execute(text(
-                "CREATE INDEX IF NOT EXISTS ix_publishing_jobs_video_project_id "
-                "ON publishing_jobs(video_project_id)"
-            ))
-            conn.execute(text(
-                "CREATE INDEX IF NOT EXISTS ix_publishing_jobs_execution_status "
-                "ON publishing_jobs(execution_status)"
-            ))
-            conn.execute(text(
-                "CREATE INDEX IF NOT EXISTS ix_publishing_jobs_worker_id "
-                "ON publishing_jobs(worker_id)"
-            ))
-            conn.execute(text(
-                "CREATE INDEX IF NOT EXISTS ix_publishing_jobs_scheduled_queue "
-                "ON publishing_jobs(execution_status, scheduled_at, next_attempt_at, lease_expires_at)"
-            ))
+            conn.execute(text("CREATE INDEX IF NOT EXISTS ix_publishing_jobs_video_project_id ON publishing_jobs(video_project_id)"))
+            conn.execute(text("CREATE INDEX IF NOT EXISTS ix_publishing_jobs_execution_status ON publishing_jobs(execution_status)"))
+            conn.execute(text("CREATE INDEX IF NOT EXISTS ix_publishing_jobs_worker_id ON publishing_jobs(worker_id)"))
+            conn.execute(text("CREATE INDEX IF NOT EXISTS ix_publishing_jobs_scheduled_queue ON publishing_jobs(execution_status, scheduled_at, next_attempt_at, lease_expires_at)"))
         if "platform_publications" in table_names:
             conn.execute(text("DROP INDEX IF EXISTS ix_platform_publications_next_attempt_at"))
-            conn.execute(text(
-                "CREATE INDEX IF NOT EXISTS ix_platform_publications_retry "
-                "ON platform_publications(publication_status, next_attempt_at)"
-            ))
+            conn.execute(text("CREATE INDEX IF NOT EXISTS ix_platform_publications_publishing_job_id ON platform_publications(publishing_job_id)"))
+            conn.execute(text("CREATE INDEX IF NOT EXISTS ix_platform_publications_social_account_id ON platform_publications(social_account_id)"))
+            conn.execute(text("CREATE INDEX IF NOT EXISTS ix_platform_publications_platform ON platform_publications(platform)"))
+            conn.execute(text("CREATE INDEX IF NOT EXISTS ix_platform_publications_publication_status ON platform_publications(publication_status)"))
+            conn.execute(text("CREATE INDEX IF NOT EXISTS ix_platform_publications_retry ON platform_publications(publication_status, next_attempt_at)"))
 
 
 def _migrate_publishing_columns(target_engine=engine):
     """Rebuild legacy SQLite publishing tables when constraints are incomplete, or migrate additively."""
     if not str(target_engine.url).startswith("sqlite"):
         return
-
     try:
         inspector = inspect(target_engine)
         table_names = set(inspector.get_table_names())
-
-        if "publishing_jobs" in table_names:
-            if _publishing_job_table_needs_rebuild(target_engine):
-                _rebuild_publishing_jobs(target_engine)
-
-        if "platform_publications" in table_names:
-            if _platform_publication_table_needs_rebuild(target_engine):
-                _rebuild_platform_publications(target_engine)
-
+        if "publishing_jobs" in table_names and _publishing_job_table_needs_rebuild(target_engine):
+            _rebuild_publishing_jobs(target_engine)
+        if "platform_publications" in table_names and _platform_publication_table_needs_rebuild(target_engine):
+            _rebuild_platform_publications(target_engine)
         _ensure_publishing_indexes(target_engine)
 
         inspector = inspect(target_engine)
         table_names = set(inspector.get_table_names())
-
         if "publishing_jobs" in table_names:
             existing_columns = {c["name"] for c in inspector.get_columns("publishing_jobs")}
-            new_columns = [
+            for name, definition in [
                 ("attempt_count", "INTEGER NOT NULL DEFAULT 0"),
                 ("max_attempts", "INTEGER NOT NULL DEFAULT 3"),
                 ("next_attempt_at", "DATETIME"),
@@ -413,26 +341,22 @@ def _migrate_publishing_columns(target_engine=engine):
                 ("worker_id", "VARCHAR(255)"),
                 ("lease_expires_at", "DATETIME"),
                 ("safe_error_summary", "TEXT"),
-            ]
-            with target_engine.begin() as conn:
-                for name, definition in new_columns:
-                    if name not in existing_columns:
+            ]:
+                if name not in existing_columns:
+                    with target_engine.begin() as conn:
                         conn.execute(text(f"ALTER TABLE publishing_jobs ADD COLUMN {name} {definition}"))
-
         if "platform_publications" in table_names:
             existing_columns = {c["name"] for c in inspector.get_columns("platform_publications")}
-            new_columns = [
+            for name, definition in [
                 ("attempt_count", "INTEGER NOT NULL DEFAULT 0"),
                 ("max_attempts", "INTEGER NOT NULL DEFAULT 3"),
                 ("next_attempt_at", "DATETIME"),
                 ("last_attempt_at", "DATETIME"),
                 ("safe_error_summary", "TEXT"),
-            ]
-            with target_engine.begin() as conn:
-                for name, definition in new_columns:
-                    if name not in existing_columns:
+            ]:
+                if name not in existing_columns:
+                    with target_engine.begin() as conn:
                         conn.execute(text(f"ALTER TABLE platform_publications ADD COLUMN {name} {definition}"))
-
         _ensure_publishing_indexes(target_engine)
     except Exception as exc:
         logger.error("Publishing schema migration failed: %s", exc, exc_info=True)
@@ -442,18 +366,7 @@ def _migrate_publishing_columns(target_engine=engine):
 def init_db():
     """Initialize all SQLAlchemy tables and apply additive/rebuilt migrations."""
     try:
-        from backend.models import (
-            base,
-            content,
-            system,
-            policy,
-            research,
-            script,
-            audio,
-            video,
-            monetization,
-            publishing,
-        )
+        from backend.models import base, content, system, policy, research, script, audio, video, monetization, publishing
         Base.metadata.create_all(bind=engine)
         _migrate_columns(engine)
         _migrate_publishing_columns(engine)
@@ -469,14 +382,6 @@ def check_db_connection() -> dict:
     try:
         with engine.connect() as conn:
             result = conn.execute(text("SELECT 1")).scalar()
-            return {
-                "status": "connected" if result == 1 else "unhealthy",
-                "database": "SQLite",
-                "url": settings.resolved_database_url,
-            }
+            return {"status": "connected" if result == 1 else "unhealthy", "database": "SQLite", "url": settings.resolved_database_url}
     except Exception as exc:
-        return {
-            "status": "disconnected",
-            "error": str(exc),
-            "database": "SQLite",
-        }
+        return {"status": "disconnected", "error": str(exc), "database": "SQLite"}
