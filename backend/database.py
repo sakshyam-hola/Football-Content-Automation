@@ -200,7 +200,7 @@ def _rebuild_publishing_jobs(target_engine) -> None:
                     completed_at DATETIME,
                     error_message TEXT,
                     safe_error_summary TEXT,
-                    attempt_count INTEGER NOT NULL DEFAULT 0,
+                    attempt_count INTEGER NOT NOT NULL DEFAULT 0,
                     max_attempts INTEGER NOT NULL DEFAULT 3,
                     next_attempt_at DATETIME,
                     last_attempt_at DATETIME,
@@ -358,10 +358,6 @@ def _ensure_publishing_indexes(target_engine) -> None:
             ):
                 conn.execute(text(f"DROP INDEX IF EXISTS {index_name}"))
             conn.execute(text(
-                "CREATE UNIQUE INDEX IF NOT EXISTS ix_publishing_jobs_idempotency_key "
-                "ON publishing_jobs(idempotency_key)"
-            ))
-            conn.execute(text(
                 "CREATE INDEX IF NOT EXISTS ix_publishing_jobs_video_project_id "
                 "ON publishing_jobs(video_project_id)"
             ))
@@ -407,8 +403,6 @@ def _migrate_publishing_columns(target_engine=engine):
         inspector = inspect(target_engine)
         table_names = set(inspector.get_table_names())
 
-        # Add columns defensively for databases that contain neither constraint nor
-        # rebuilt table shape, after create_all has run or for direct migration calls.
         if "publishing_jobs" in table_names:
             existing_columns = {c["name"] for c in inspector.get_columns("publishing_jobs")}
             new_columns = [
