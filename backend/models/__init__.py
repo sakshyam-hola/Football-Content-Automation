@@ -1,14 +1,7 @@
-"""
-Models module exports.
-"""
-from backend.models.base import Base, TimestampMixin
-from backend.models.content import (
-    ContentItem,
-    VideoJob,
-    PlatformType,
-    ContentStatus,
- )
+"""Models module exports."""
 
+from backend.models.base import Base, TimestampMixin
+from backend.models.content import ContentItem, VideoJob, PlatformType, ContentStatus
 from backend.models.monetization import (
     MonetizationAssessment,
     PlatformAssessment,
@@ -17,58 +10,10 @@ from backend.models.monetization import (
     AssessmentInterruptionFinding,
 )
 from backend.models.system import AgentExecutionRecord, SystemLog
-from backend.models.policy import (
-    PolicySource,
-    PolicySnapshot,
-    PolicyChange,
-    PolicyRule,
- )
-
-from backend.models.monetization import (
-    MonetizationAssessment,
-    PlatformAssessment,
-    MonetizationFinding,
-    AssessmentReview,
-    AssessmentInterruptionFinding,
-)
-from backend.models.research import (
-    ResearchTopic,
-    ResearchSource,
-    ResearchCategoryConfig,
- )
-
-from backend.models.monetization import (
-    MonetizationAssessment,
-    PlatformAssessment,
-    MonetizationFinding,
-    AssessmentReview,
-    AssessmentInterruptionFinding,
-)
-from backend.models.script import (
-    Script,
-    ScriptVersion,
- )
-
-from backend.models.monetization import (
-    MonetizationAssessment,
-    PlatformAssessment,
-    MonetizationFinding,
-    AssessmentReview,
-    AssessmentInterruptionFinding,
-)
-from backend.models.audio import (
-    AudioAsset,
-    AudioSegment,
-    VoiceProfile,
- )
-
-from backend.models.monetization import (
-    MonetizationAssessment,
-    PlatformAssessment,
-    MonetizationFinding,
-    AssessmentReview,
-    AssessmentInterruptionFinding,
-)
+from backend.models.policy import PolicySource, PolicySnapshot, PolicyChange, PolicyRule
+from backend.models.research import ResearchTopic, ResearchSource, ResearchCategoryConfig
+from backend.models.script import Script, ScriptVersion
+from backend.models.audio import AudioAsset, AudioSegment, VoiceProfile
 from backend.models.video import (
     VideoTemplate,
     VisualAsset,
@@ -76,19 +21,13 @@ from backend.models.video import (
     StoryboardScene,
     RenderJob,
     VideoOutput,
- )
-
-from backend.models.monetization import (
-    MonetizationAssessment,
-    PlatformAssessment,
-    MonetizationFinding,
-    AssessmentReview,
-    AssessmentInterruptionFinding,
 )
 from backend.models.publishing import (
     SocialAccount,
     PublishingJob,
     PlatformPublication,
+    PublishingGatekeeperSnapshot,
+    PublishingAuditEvent,
     PublishingPlatform,
     AccountStatus,
     JobExecutionStatus,
@@ -130,6 +69,8 @@ __all__ = [
     "SocialAccount",
     "PublishingJob",
     "PlatformPublication",
+    "PublishingGatekeeperSnapshot",
+    "PublishingAuditEvent",
     "PublishingPlatform",
     "AccountStatus",
     "JobExecutionStatus",
