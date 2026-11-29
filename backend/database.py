@@ -200,7 +200,7 @@ def _rebuild_publishing_jobs(target_engine) -> None:
                     completed_at DATETIME,
                     error_message TEXT,
                     safe_error_summary TEXT,
-                    attempt_count INTEGER NOT NOT NULL DEFAULT 0,
+                    attempt_count INTEGER NOT NULL DEFAULT 0,
                     max_attempts INTEGER NOT NULL DEFAULT 3,
                     next_attempt_at DATETIME,
                     last_attempt_at DATETIME,
